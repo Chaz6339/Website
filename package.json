@@ -1,0 +1,11 @@
+{
+  "name": "my-website",
+  "private": true,
+  "description": "Dev-only tooling for the static portfolio site. The site itself has no runtime dependencies and no build step.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

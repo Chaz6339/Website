@@ -1,0 +1,15 @@
+# Dev-only files: never served. The deployed site is just the static HTML/CSS/JS.
+# Excluding package.json also keeps Vercel from detecting a Node project and
+# running an install/build step.
+node_modules/
+package.json
+package-lock.json
+playwright.config.js
+tests/
+test-results/
+playwright-report/
+blob-report/
+CLAUDE.md
+.gitignore
+.vercelignore
+.worktrees/

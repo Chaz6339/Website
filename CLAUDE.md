@@ -18,10 +18,15 @@ global `~/.claude/CLAUDE.md`.
 
 ## Stack
 
-- Plain HTML/CSS/JS. No build step, no dependencies. Vercel serves it zero-config.
+- Plain HTML/CSS/JS. No build step, no runtime dependencies. Vercel serves it zero-config.
 - Entry point: `index.html`.
+- Dev-only tooling (not deployed): `package.json` with `@playwright/test` as a
+  devDependency, `playwright.config.js`, and E2E specs in `tests/`. `.vercelignore`
+  keeps these (and `node_modules/`) out of the Vercel deployment.
 
 ## Checks
 
-None defined yet (no tests, linter, or type-checker). Say so at completion instead of
-skipping silently.
+- **Done-check:** `npm test` — serves the site with `python3 -m http.server 4173` and
+  runs the Playwright E2E suite in Chromium, WebKit and Firefox. Must be green.
+- First-time setup: `npm install && npx playwright install chromium webkit firefox`.
+- No linter or type-checker yet.
