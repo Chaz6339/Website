@@ -20,7 +20,37 @@
     </noscript>
     <main>
       <h1 data-testid="career-title">Career</h1>
-      <p>Placeholder: career timeline goes here.</p>
+      <!-- Placeholder jobs, oldest to newest. The last one is the current job. -->
+      <ol class="timeline" data-testid="career-timeline">
+        <li class="timeline-item">
+          <article>
+            <header>
+              <h2 data-job-title>Junior Placeholder</h2>
+              <p data-job-company>Example Company A</p>
+            </header>
+            <p><time datetime="2016-06">Jun 2016</time> – <time datetime="2019-08">Aug 2019</time></p>
+          </article>
+        </li>
+        <li class="timeline-item">
+          <article>
+            <header>
+              <h2 data-job-title>Mid-level Placeholder</h2>
+              <p data-job-company>Example Company B</p>
+            </header>
+            <p><time datetime="2019-09">Sep 2019</time> – <time datetime="2023-02">Feb 2023</time></p>
+          </article>
+        </li>
+        <li class="timeline-item" aria-current="true">
+          <article>
+            <header>
+              <h2 data-job-title>Senior Placeholder</h2>
+              <p data-job-company>Example Company C</p>
+            </header>
+            <p><time datetime="2023-03">Mar 2023</time> – Present</p>
+            <p>Current job</p>
+          </article>
+        </li>
+      </ol>
     </main>
   </body>
 </html>

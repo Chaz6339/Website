@@ -59,13 +59,18 @@ test('clean URLs (as Vercel can serve them) mark the right page', async ({ page 
   await expect(siteNav(page).locator('[aria-current="page"]')).toHaveText('Career');
 });
 
-test('page sources hold no header/nav/footer markup outside <noscript>', async ({ request }) => {
+// Site chrome comes only from chrome.js (plus the <noscript> nav). Page content
+// in <main> may use semantic <header>/<nav>/<footer> freely, so it's excluded.
+test('page sources hold no site-chrome markup outside <noscript> and <main>', async ({ request }) => {
   for (const { path } of PAGES) {
     const res = await request.get(path);
     expect(res.ok(), path).toBe(true);
     const html = await res.text();
-    const outsideNoscript = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
-    expect(outsideNoscript, path).not.toMatch(/<(header|nav|footer)\b/i);
+    const bodyLevel = html
+      .replace(/<noscript>[\s\S]*?<\/noscript>/g, '')
+      .replace(/<main\b[\s\S]*?<\/main>/g, '');
+    expect(bodyLevel, path).toMatch(/<body\b/i);
+    expect(bodyLevel, path).not.toMatch(/<(header|nav|footer)\b/i);
   }
 });
 
