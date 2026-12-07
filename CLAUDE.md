@@ -28,6 +28,13 @@ global `~/.claude/CLAUDE.md`.
   copy of the nav links as the no-JS fallback. Adding a page means: create the HTML
   file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
   `chrome.js`, and add its link to every page's `<noscript>` nav.
+- Career page enhancement: `career.js` (deferred, after `vendor/gsap/gsap.min.js` +
+  `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
+  `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
+  unchanged.
+- Third-party JS is vendored, pinned and unmodified under `vendor/<lib>/` with a
+  `LICENSE.md` (version, npm integrity, license notice). No CDN and no runtime npm
+  dependency.
 - Every page has `<link rel="icon" href="data:,">` so browsers don't request a
   missing `/favicon.ico` (replace once there's a real icon).
 - Dev-only tooling (not deployed): `package.json` with `@playwright/test` as a
