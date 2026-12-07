@@ -26,7 +26,15 @@ global `~/.claude/CLAUDE.md`.
 
 ## Checks
 
-- **Done-check:** `npm test` — serves the site with `python3 -m http.server 4173` and
-  runs the Playwright E2E suite in Chromium, WebKit and Firefox. Must be green.
+- **Done-check:** `npm test` — serves the site with
+  `python3 -m http.server <port> --bind 127.0.0.1` and runs the Playwright E2E suite in
+  Chromium, WebKit and Firefox. Must be green.
+  - Test port: derived deterministically from the checkout's directory (range
+    20000–29999), so main and each `.worktrees/issue-N` get their own port and can run
+    `npm test` concurrently. Override with `PW_PORT=<port> npm test`.
+  - An existing server is never reused: if the port is already in use, `npm test` fails
+    loudly ("already used") rather than testing another checkout's files. Stop the
+    other server or set `PW_PORT`.
+  - `forbidOnly` is always on: a stray `test.only` fails the run, with or without `CI`.
 - First-time setup: `npm install && npx playwright install chromium webkit firefox`.
 - No linter or type-checker yet.
