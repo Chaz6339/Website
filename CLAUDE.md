@@ -19,16 +19,30 @@ global `~/.claude/CLAUDE.md`.
 ## Stack
 
 - Plain HTML/CSS/JS. No build step, no runtime dependencies. Vercel serves it zero-config.
-- Entry point: `index.html`.
+- Pages: `index.html` (Home), `career.html`, `contact.html`. Link between them with
+  relative `*.html` hrefs so links work under the local `http.server` and on Vercel.
+  Each page's own content lives in its `<main>`.
+- Shared chrome: `chrome.js` (loaded with `defer` on every page) is the single source
+  of truth for the header, nav and footer. It injects them into `<body>` and marks the
+  current page's link with `aria-current="page"`. Each page also carries a `<noscript>`
+  copy of the nav links as the no-JS fallback. Adding a page means: create the HTML
+  file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
+  `chrome.js`, and add its link to every page's `<noscript>` nav.
+- Every page has `<link rel="icon" href="data:,">` so browsers don't request a
+  missing `/favicon.ico` (replace once there's a real icon).
 - Dev-only tooling (not deployed): `package.json` with `@playwright/test` as a
   devDependency, `playwright.config.js`, and E2E specs in `tests/`. `.vercelignore`
   keeps these (and `node_modules/`) out of the Vercel deployment.
 
 ## Checks
 
-- **Done-check:** `npm test` — serves the site with
-  `python3 -m http.server <port> --bind 127.0.0.1` and runs the Playwright E2E suite in
-  Chromium, WebKit and Firefox. Must be green.
+- **Done-check:** `npm test` — serves the site with `python3 tests/serve.py <port>
+  127.0.0.1` (stdlib `http.server` with a larger listen backlog, so parallel workers
+  don't get connections reset) and runs the Playwright E2E suite in Chromium, WebKit
+  and Firefox. Must be green.
+  - Page tests use `trackPageErrors()` from `tests/helpers.js`: it fails on console
+    errors, uncaught exceptions, and any same-origin request that fails or returns
+    status >= 400 (Firefox doesn't log 404 subresources as console errors).
   - Test port: derived deterministically from the checkout's directory (range
     20000–29999), so main and each `.worktrees/issue-N` get their own port and can run
     `npm test` concurrently. Override with `PW_PORT=<port> npm test`.

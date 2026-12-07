@@ -1,12 +1,9 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const { trackPageErrors } = require('./helpers');
 
-test('home loads with no console errors and shows name, intro and bio', async ({ page }) => {
-  const errors = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
-  });
-  page.on('pageerror', (err) => errors.push(err.message));
+test('home loads with no errors and shows name, intro and bio', async ({ page, baseURL }) => {
+  const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
 
   await page.goto('/');
 

@@ -38,8 +38,10 @@ module.exports = defineConfig({
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   // Serve the site exactly as it ships: plain static files, no build step.
+  // tests/serve.py is `python3 -m http.server` with a larger listen backlog,
+  // so parallel workers don't get connections reset.
   webServer: {
-    command: `python3 -m http.server ${PORT} --bind ${HOST}`,
+    command: `python3 tests/serve.py ${PORT} ${HOST}`,
     url: BASE_URL,
     // Never test against a server this run didn't start: an occupied port
     // fails loudly instead of silently serving some other checkout's files.
