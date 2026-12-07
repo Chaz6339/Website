@@ -3,3 +3,19 @@ body {
   margin: 2rem;
   font-family: system-ui, sans-serif;
 }
+
+/* Career timeline, enhanced state only (added by career.js when motion is
+   allowed). Placeholder: room to scroll between jobs and a gutter for the
+   drawn line. Without JS or with reduced motion none of this applies. */
+.timeline-scroll {
+  position: relative;
+}
+.timeline-scroll > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+.timeline-scroll.is-scroll-drawn .timeline-item:not(:last-child) {
+  margin-bottom: 50vh;
+}
