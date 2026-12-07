@@ -16,11 +16,10 @@ test('contact page offers a labeled LinkedIn link', async ({ page, baseURL }) =>
   await expect(link).toHaveText('LinkedIn');
   await expect(link).toHaveAttribute('href', LINKEDIN_URL);
 
-  // A link that opens a new tab must not hand the opener to linkedin.com.
-  if ((await link.getAttribute('target')) === '_blank') {
-    const rel = ((await link.getAttribute('rel')) ?? '').split(/\s+/);
-    expect(rel).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
-  }
+  // Opens in a new tab, without handing the opener to linkedin.com.
+  await expect(link).toHaveAttribute('target', '_blank');
+  const rel = ((await link.getAttribute('rel')) ?? '').split(/\s+/);
+  expect(rel).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
 
   // One way to reach Chaz: no form, email or other socials.
   await expect(main.getByRole('link')).toHaveCount(1);
