@@ -63,6 +63,13 @@ test('particles drift in the background without blocking the page', async ({ pag
     .toBe(true);
 });
 
+test('particles are a mix of fish, code symbols and lightbulbs', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/');
+  const kinds = await page.getByTestId('particles').getAttribute('data-kinds');
+  expect(kinds.split(',').sort()).toEqual(['bulb', 'code', 'fish']);
+});
+
 // Counts canvas pixels that are clearly coral (the old pointer ring's colour).
 const coralPixels = (canvas) =>
   canvas.evaluate((el) => {
@@ -101,6 +108,19 @@ test('the greeting and role line are centred in the viewport, over the particles
   expect(Math.abs((name.x + name.width / 2) - 600)).toBeLessThan(10);
   expect(Math.abs((role.x + role.width / 2) - 600)).toBeLessThan(10);
   expect(Math.abs((top + bottom) / 2 - 400)).toBeLessThan(12);
+});
+
+test('the hero is set in the vendored Outfit font', async ({ page }) => {
+  await page.goto('/');
+  const name = page.getByTestId('name');
+  expect(await name.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Outfit');
+  // The font file really loaded (not a silent fallback).
+  await expect
+    .poll(() => page.evaluate(() => document.fonts.check('300 1em Outfit')))
+    .toBe(true);
+  expect(
+    await page.evaluate(() => [...document.fonts].some((f) => f.family === 'Outfit' && f.status === 'loaded'))
+  ).toBe(true);
 });
 
 test('particles exist only on the home page', async ({ page }) => {

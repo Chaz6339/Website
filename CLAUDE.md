@@ -32,14 +32,16 @@ global `~/.claude/CLAUDE.md`.
   `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
   `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
   unchanged.
-- Home page enhancement: `particles-bg.js` (a few small flow-field motes drifting on their own,
+- Home page enhancement: `particles-bg.js` (a quiet scatter of little fish, coding symbols and lightbulbs drifting on a flow field on their own,
   no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not
   `reduce`; otherwise the markup's static final role ("a Developer!") shows. Style,
   header, nav hover underline and wave emoji live in `style.css`. `chrome.js` also
   hides the fixed header on scroll down (not under reduced motion). Colours there come from
   the user's old reference site (`../Reference site/`), the style benchmark.
-- Third-party JS is vendored, pinned and unmodified under `vendor/<lib>/` with a
+- The site font is Outfit Light (300), vendored as a woff2 under `vendor/outfit/` (OFL).
+  The typed role stays Courier New on purpose (typewriter look).
+- Third-party JS and fonts are vendored, pinned and unmodified under `vendor/<lib>/` with a
   `LICENSE.md` (version, npm integrity, license notice). No CDN and no runtime npm
   dependency.
 - Every page has `<link rel="icon" href="data:,">` so browsers don't request a

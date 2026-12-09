@@ -1,7 +1,17 @@
-/* Placeholder only. Real design is up to the owner. */
+/* Outfit Light, vendored (see vendor/outfit/LICENSE.md). Falls back to the
+   system UI font while loading or if it fails. */
+@font-face {
+  font-family: 'Outfit';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('vendor/outfit/outfit-latin-300-normal.woff2') format('woff2');
+}
+
 body {
   margin: 2rem;
-  font-family: system-ui, sans-serif;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 300;
 }
 
 /* Career timeline, enhanced state only (added by career.js when motion is
@@ -121,6 +131,7 @@ body > header nav li:focus-within::after {
 h1[data-testid='name'] {
   margin: 0;
   color: var(--blue);
+  font-weight: 300; /* the only weight vendored; avoids faux bold */
   font-size: clamp(2.25rem, 9vw, 6rem);
   line-height: 1.1;
 }
