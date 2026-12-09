@@ -5,6 +5,7 @@ const { trackPageErrors } = require('./helpers');
 // Every page, the nav link that should reach it, and a selector unique to it.
 const PAGES = [
   { name: 'Home', path: '/index.html', url: /\/(index\.html)?$/, marker: 'name' },
+  { name: 'About', path: '/about.html', url: /\/about\.html$/, marker: 'about-title' },
   { name: 'Career', path: '/career.html', url: /\/career\.html$/, marker: 'career-title' },
   { name: 'Contact', path: '/contact.html', url: /\/contact\.html$/, marker: 'contact-title' },
 ];
@@ -143,7 +144,7 @@ test.describe('with reduced motion', () => {
 test('the root URL is Home: bubbles for the other pages, no header', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('body > header')).toHaveCount(0);
-  await expect(siteNav(page).getByRole('link')).toHaveText(['Career', 'Contact']);
+  await expect(siteNav(page).getByRole('link')).toHaveText(['About', 'Career', 'Contact']);
 });
 
 test('clean URLs (as Vercel can serve them) mark the right page', async ({ page }) => {

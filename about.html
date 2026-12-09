@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About | My Portfolio</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
+    <script src="chrome.js" defer></script>
+    <!-- Scroll-driven photo journey (progressive enhancement). GSAP is vendored and pinned; see vendor/gsap/LICENSE.md. -->
+    <script src="vendor/gsap/gsap.min.js" defer></script>
+    <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
+    <script src="about.js" defer></script>
+  </head>
+  <body class="page-about">
+    <noscript>
+      <nav aria-label="Site">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="career.html">Career</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </noscript>
+    <main>
+      <section class="chapter" data-testid="about-chapter">
+        <h1 data-testid="about-title">About</h1>
+        <p>Placeholder: a short introduction goes here.</p>
+      </section>
+      <section class="chapter" data-testid="about-chapter">
+        <h2>The garage</h2>
+        <p>Placeholder: a few words about the cars.</p>
+      </section>
+      <section class="chapter" data-testid="about-chapter">
+        <h2>Out the back door</h2>
+        <p>Placeholder: a few words about heading west.</p>
+      </section>
+      <section class="chapter" data-testid="about-chapter">
+        <h2>The river</h2>
+        <p>Placeholder: a few words about fly fishing.</p>
+      </section>
+      <section class="chapter" data-testid="about-chapter">
+        <h2>Under the surface</h2>
+        <p>Placeholder: a few words about what is below.</p>
+      </section>
+      <section class="chapter" data-testid="about-chapter">
+        <h2>The code</h2>
+        <p>Placeholder: a few words about the work.</p>
+      </section>
+      <!-- Decorative journey, garage to river to code, in order. about.js fixes this behind the text and
+           scrubs through it on scroll; without that it is a plain gallery. data-focus is the point
+           (x% y%) each frame zooms toward and is cropped around. -->
+      <div class="scene" data-testid="about-scene" aria-hidden="true">
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/01-garage-closed.jpg" alt="" width="1600" height="900" data-focus="50 55" fetchpriority="high" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/02-garage-opening.jpg" alt="" width="1600" height="900" data-focus="50 58" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/03-garage-interior.jpg" alt="" width="1600" height="900" data-focus="50 50" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/04-back-door.jpg" alt="" width="1600" height="900" data-focus="50 50" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/05-open-doors.jpg" alt="" width="1600" height="900" data-focus="50 52" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/06-doorway.jpg" alt="" width="1600" height="900" data-focus="50 55" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/07-river-bank.jpg" alt="" width="1600" height="900" data-focus="45 50" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/08-angler-far.jpg" alt="" width="1600" height="900" data-focus="62 52" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/09-angler-close.jpg" alt="" width="1600" height="900" data-focus="80 50" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/10-fly-on-water.jpg" alt="" width="1600" height="900" data-focus="60 44" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/11-trout-warm.jpg" alt="" width="1600" height="900" data-focus="68 44" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/12-trout-code.jpg" alt="" width="1600" height="900" data-focus="68 44" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/13-monitor-fishing.jpg" alt="" width="1600" height="900" data-focus="70 48" loading="lazy" />
+          <img class="scene-frame" data-testid="scene-frame" src="about-images/14-desk-garage.jpg" alt="" width="1600" height="900" data-focus="59 46" loading="lazy" />
+      </div>
+    </main>
+  </body>
+</html>

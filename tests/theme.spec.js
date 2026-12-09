@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { trackPageErrors } = require('./helpers');
 
-const PATHS = ['/', '/career.html', '/contact.html'];
+const PATHS = ['/', '/about.html', '/career.html', '/contact.html'];
 
 const toggle = (page) => page.getByTestId('theme-toggle');
 const flashlight = (page) => page.getByTestId('flashlight');

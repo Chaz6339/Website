@@ -177,7 +177,7 @@ test.describe('with JavaScript disabled', () => {
 });
 
 test.describe('nav bubbles', () => {
-  test('Career and Contact are round bubbles, in view and clear of the text', async ({ page }) => {
+  test('About, Career and Contact are round bubbles, in view, clear of the text and of each other', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto('/');
 
@@ -187,7 +187,8 @@ test.describe('nav bubbles', () => {
       .boundingBox()
       .then((b) => b.y + b.height);
 
-    for (const name of ['Career', 'Contact']) {
+    const boxes = [];
+    for (const name of ['About', 'Career', 'Contact']) {
       const bubble = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name });
       await expect(bubble).toBeVisible();
       const box = await bubble.boundingBox();
@@ -199,6 +200,10 @@ test.describe('nav bubbles', () => {
       expect(box.x + box.width, name).toBeLessThanOrEqual(1200);
       expect(box.y + box.height, name).toBeLessThanOrEqual(800);
       expect(box.y >= textBottom || box.y + box.height <= textTop, name).toBe(true);
+      boxes.push(box);
+    }
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i].x, 'bubbles do not overlap').toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
     }
   });
 

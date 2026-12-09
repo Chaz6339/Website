@@ -19,7 +19,7 @@ global `~/.claude/CLAUDE.md`.
 ## Stack
 
 - Plain HTML/CSS/JS. No build step, no runtime dependencies. Vercel serves it zero-config.
-- Pages: `index.html` (Home), `career.html`, `contact.html`. Link between them with
+- Pages: `index.html` (Home), `about.html`, `career.html`, `contact.html`. Link between them with
   relative `*.html` hrefs so links work under the local `http.server` and on Vercel.
   Each page's own content lives in its `<main>`.
 - Shared chrome: `chrome.js` (loaded with `defer` on every page) is the single source
@@ -28,11 +28,21 @@ global `~/.claude/CLAUDE.md`.
   pages as floating `.bubble` links in a `nav.bubbles` (Home isn't listed), styled in `style.css`. Each page also carries a `<noscript>`
   copy of the nav links as the no-JS fallback. Adding a page means: create the HTML
   file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
-  `chrome.js`, and add its link to every page's `<noscript>` nav.
+  `chrome.js`, and add its link to every page's `<noscript>` nav, and add it to `PAGES` in
+  `tests/nav.spec.js` (and `PATHS` in `tests/theme.spec.js`).
 - Career page enhancement: `career.js` (deferred, after `vendor/gsap/gsap.min.js` +
   `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
   `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
   unchanged.
+- About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the 14
+  `.scene-frame` images in `about.html` into a fixed `z-index:-1` background you travel through
+  by scrolling (scrubbed crossfade + slow zoom toward each frame's `data-focus="x% y%"`, which
+  also crops the photo on narrow screens). Text sits on heavy translucent cards (`.chapter`)
+  so it stays readable in light and dark. Frames beyond the next two are `display:none`
+  (`.is-far`) so lazy images aren't fetched early. No JS or reduced motion = a plain still
+  gallery below the text (`.is-immersive` on `<main>` is the enhanced state). Images live in
+  `about-images/`, numbered in story order, ~1600px-wide JPEGs at quality 60 made with macOS
+  `sips` from the originals in `../Photo-Frames/` (never move those). About copy is placeholder.
 - Home page enhancement: `particles-bg.js` (a quiet scatter of little fish, coding symbols and lightbulbs drifting on a flow field on their own,
   no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not

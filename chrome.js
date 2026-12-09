@@ -5,6 +5,7 @@
 (function () {
   var NAV_LINKS = [
     { page: 'index', href: 'index.html', label: 'Home' },
+    { page: 'about', href: 'about.html', label: 'About' },
     { page: 'career', href: 'career.html', label: 'Career' },
     { page: 'contact', href: 'contact.html', label: 'Contact' },
   ];
