@@ -51,7 +51,9 @@
   }
   document.body.insertAdjacentHTML(
     'beforeend',
-    '<footer data-testid="site-footer"><p>Placeholder footer.</p></footer>'
+    '<footer data-testid="site-footer"><p>Placeholder footer.</p>' +
+      '<button type="button" role="switch" aria-checked="false" class="theme-toggle" data-testid="theme-toggle">' +
+      '<span class="theme-track" aria-hidden="true"><span class="theme-knob"></span></span>Dark mode</button></footer>'
   );
 
   // The header is fixed. It tucks away while scrolling down and returns on

@@ -40,6 +40,16 @@ global `~/.claude/CLAUDE.md`.
   header, nav hover underline and wave emoji live in `style.css`. `chrome.js` also
   hides the fixed header on scroll down (not under reduced motion). Colours there come from
   the user's old reference site (`../Reference site/`), the style benchmark.
+- Dark mode: `theme.js` (loaded in `<head>` WITHOUT `defer`, on every page, so the saved
+  theme lands on `<html data-theme="dark">` before first paint; stored in
+  `localStorage['theme']`). The switch (`button[role=switch]`, `data-testid=theme-toggle`)
+  is footer markup from `chrome.js`; `theme.js` wires it and adds the `.flashlight`
+  overlay (fixed, `pointer-events:none`, z 999; footer is z 1000 so the switch is never
+  dimmed). Beam rests at viewport centre and follows the pointer via `--fx/--fy` (eased;
+  instant under reduced motion). Palette overrides live under `html[data-theme='dark']`
+  in `style.css`. No JS = light site, no switch.
+- Home hero fades in piece by piece (opacity/blur only, so layout never shifts) and the
+  name gradient slowly shimmers; both off under reduced motion.
 - The site font is Outfit Light (300), vendored as a woff2 under `vendor/outfit/` (OFL).
   The typed role stays Courier New on purpose (typewriter look).
 - Third-party JS and fonts are vendored, pinned and unmodified under `vendor/<lib>/` with a
