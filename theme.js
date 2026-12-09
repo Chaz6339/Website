@@ -1,6 +1,6 @@
-// Dark mode + flashlight, on every page. Loaded in <head> WITHOUT defer so the
+// Dark mode on every page; the flashlight on Home only. Loaded in <head> WITHOUT defer so the
 // saved theme is on <html> before first paint (no light flash). The switch itself
-// is footer markup from chrome.js; this file wires it up and adds the flashlight
+// is footer markup from chrome.js; this file wires it up and adds Home's flashlight
 // overlay (styled in style.css, shown only in dark mode). Without JS the site
 // simply stays light and has no switch.
 (function () {
@@ -38,60 +38,13 @@
       });
     }
 
-    // The beam rests on the centre of the viewport (CSS default) and, once the
-    // pointer moves, follows it: eased, or straight there with reduced motion.
+    // Home only: a fixed beam on the hero (position and size are CSS). Other
+    // pages get plain dark mode.
+    if (!document.querySelector('.hero')) return;
     var light = document.createElement('div');
     light.className = 'flashlight';
     light.setAttribute('data-testid', 'flashlight');
     light.setAttribute('aria-hidden', 'true');
     document.body.appendChild(light);
-
-    var instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var x = 0;
-    var y = 0;
-    var tx = 0;
-    var ty = 0;
-    var started = false;
-    var running = false;
-
-    function paint() {
-      light.style.setProperty('--fx', Math.round(x) + 'px');
-      light.style.setProperty('--fy', Math.round(y) + 'px');
-    }
-    function tick() {
-      x += (tx - x) * 0.18;
-      y += (ty - y) * 0.18;
-      if (Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5) {
-        x = tx;
-        y = ty;
-        running = false;
-      } else {
-        requestAnimationFrame(tick);
-      }
-      paint();
-    }
-    window.addEventListener(
-      'pointermove',
-      function (e) {
-        tx = e.clientX;
-        ty = e.clientY;
-        if (instant) {
-          x = tx;
-          y = ty;
-          paint();
-          return;
-        }
-        if (!started) {
-          x = window.innerWidth / 2;
-          y = window.innerHeight / 2;
-          started = true;
-        }
-        if (!running) {
-          running = true;
-          requestAnimationFrame(tick);
-        }
-      },
-      { passive: true }
-    );
   });
 })();

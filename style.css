@@ -383,8 +383,8 @@ html[data-theme='dark'] .bubble {
   );
 }
 
-/* The flashlight (theme.js adds the element; --fx/--fy follow the pointer and
-   rest at the viewport centre). Clear in the middle, near-black at the rim. */
+/* The flashlight (Home only; theme.js adds the element). Fixed on the viewport
+   centre, where the hero sits. Clear in the middle, near-black at the rim. */
 .flashlight {
   display: none;
 }

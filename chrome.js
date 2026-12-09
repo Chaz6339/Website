@@ -49,10 +49,13 @@
         '<nav aria-label="Site"><ul>' + links + '</ul></nav></header>'
     );
   }
+  // theme.js (blocking, in <head>) has already set the saved theme on <html>, so the
+  // switch starts in the right position and the knob doesn't slide on load.
+  var dark = document.documentElement.dataset.theme === 'dark';
   document.body.insertAdjacentHTML(
     'beforeend',
     '<footer data-testid="site-footer"><p>Placeholder footer.</p>' +
-      '<button type="button" role="switch" aria-checked="false" class="theme-toggle" data-testid="theme-toggle">' +
+      '<button type="button" role="switch" aria-checked="' + dark + '" class="theme-toggle" data-testid="theme-toggle">' +
       '<span class="theme-track" aria-hidden="true"><span class="theme-knob"></span></span>Dark mode</button></footer>'
   );
 

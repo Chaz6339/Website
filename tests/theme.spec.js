@@ -43,7 +43,7 @@ for (const path of PATHS) {
       expect(errors).toEqual([]);
     });
 
-    test('turns the page dark, shines the flashlight, and turns back off', async ({ page }) => {
+    test('turns the page dark (flashlight on Home only), and turns back off', async ({ page }) => {
       await page.goto(path);
       const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
       const lightBg = await bg();
@@ -52,9 +52,14 @@ for (const path of PATHS) {
       await expect(toggle(page)).toHaveAttribute('aria-checked', 'true');
       expect(await theme(page)).toBe('dark');
       expect(luminance(rgb(await bg()))).toBeLessThan(0.05);
-      await expect(flashlight(page)).toBeAttached();
-      await expect(flashlight(page)).toHaveAttribute('aria-hidden', 'true');
-      expect(await flashlight(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+      if (path === '/') {
+        // Only Home gets the flashlight; other pages are plain dark mode.
+        await expect(flashlight(page)).toBeAttached();
+        await expect(flashlight(page)).toHaveAttribute('aria-hidden', 'true');
+        expect(await flashlight(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+      } else {
+        await expect(flashlight(page)).toHaveCount(0);
+      }
 
       await toggle(page).click();
       await expect(toggle(page)).toHaveAttribute('aria-checked', 'false');
@@ -105,6 +110,17 @@ test('the choice sticks across reloads and pages', async ({ page }) => {
   expect(await theme(page)).toBe('light');
 });
 
+test('a saved dark choice shows the switch already on (no knob slide on load)', async ({ page }) => {
+  await page.goto('/contact.html');
+  await toggle(page).click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(toggle(page)).toHaveAttribute('aria-checked', 'true');
+  const running = await page
+    .locator('.theme-knob')
+    .evaluate((el) => el.getAnimations().length);
+  expect(running).toBe(0);
+});
+
 test('the saved theme is applied before first paint (blocking script in <head>)', async ({
   request,
 }) => {
@@ -133,13 +149,12 @@ test('the header, nav and bubbles go dark too', async ({ page }) => {
 });
 
 test.describe('the flashlight', () => {
-  test('rests on the centre of the content, then follows the pointer', async ({ page }) => {
+  test('is fixed on the centre of the content and ignores the pointer', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 700 });
     await page.goto('/');
-    await toggle(page).evaluate((el) => el.scrollIntoView());
-    await toggle(page).click();
-    await page.mouse.move(500, 5); // away from the toggle, then reset below
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // Keyboard, not click: keep the pointer out of it until we move it ourselves.
+    await toggle(page).focus();
+    await page.keyboard.press('Space');
 
     const pos = () =>
       flashlight(page).evaluate((el) => {
@@ -147,22 +162,21 @@ test.describe('the flashlight', () => {
         return [s.getPropertyValue('--fx').trim(), s.getPropertyValue('--fy').trim()];
       });
 
+    expect(await pos()).toEqual(['50%', '50%']);
     await page.mouse.move(200, 300);
-    await expect.poll(pos).toEqual(['200px', '300px']);
     await page.mouse.move(800, 100);
-    await expect.poll(pos).toEqual(['800px', '100px']);
+    await page.waitForTimeout(300);
+    expect(await pos()).toEqual(['50%', '50%']);
   });
 
-  test('starts centred in the viewport before any pointer movement', async ({ page }) => {
-    await page.goto('/contact.html');
-    // Keyboard, not click: a click would move the pointer onto the switch.
-    await toggle(page).focus();
-    await page.keyboard.press('Space');
-    const [fx, fy] = await flashlight(page).evaluate((el) => {
-      const s = getComputedStyle(el);
-      return [s.getPropertyValue('--fx').trim(), s.getPropertyValue('--fy').trim()];
-    });
-    expect([fx, fy]).toEqual(['50%', '50%']);
+  test('other pages go dark without a flashlight', async ({ page }) => {
+    for (const path of ['/career.html', '/contact.html']) {
+      await page.goto(path);
+      // The choice persists across pages, so only click when still light.
+      if ((await theme(page)) === 'light') await toggle(page).click();
+      expect(await theme(page), path).toBe('dark');
+      await expect(flashlight(page), path).toHaveCount(0);
+    }
   });
 
   test('dims the edges: the beam is clear in the middle and dark at the rim', async ({ page }) => {
@@ -177,9 +191,11 @@ test.describe('the flashlight', () => {
   });
 
   test('never blocks clicks on the page', async ({ page }) => {
-    await page.goto('/contact.html');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
     await toggle(page).click();
-    const link = page.getByRole('link', { name: 'LinkedIn' });
+    const link = page.getByRole('link', { name: 'Career' });
+    await link.scrollIntoViewIfNeeded();
     const hit = await link.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
@@ -200,21 +216,6 @@ test.describe('the flashlight', () => {
     const z = await page.locator('body > footer').evaluate((el) => getComputedStyle(el).zIndex);
     const fz = await flashlight(page).evaluate((el) => getComputedStyle(el).zIndex);
     expect(Number(z)).toBeGreaterThan(Number(fz));
-  });
-});
-
-test.describe('with reduced motion', () => {
-  test.use({ reducedMotion: 'reduce' });
-
-  test('the flashlight jumps straight to the pointer (no easing)', async ({ page }) => {
-    await page.goto('/contact.html');
-    await toggle(page).click();
-    await page.mouse.move(321, 123);
-    const [fx, fy] = await flashlight(page).evaluate((el) => {
-      const s = getComputedStyle(el);
-      return [s.getPropertyValue('--fx').trim(), s.getPropertyValue('--fy').trim()];
-    });
-    expect([fx, fy]).toEqual(['321px', '123px']);
   });
 });
 

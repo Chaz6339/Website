@@ -43,11 +43,11 @@ global `~/.claude/CLAUDE.md`.
 - Dark mode: `theme.js` (loaded in `<head>` WITHOUT `defer`, on every page, so the saved
   theme lands on `<html data-theme="dark">` before first paint; stored in
   `localStorage['theme']`). The switch (`button[role=switch]`, `data-testid=theme-toggle`)
-  is footer markup from `chrome.js`; `theme.js` wires it and adds the `.flashlight`
-  overlay (fixed, `pointer-events:none`, z 999; footer is z 1000 so the switch is never
-  dimmed). Beam rests at viewport centre and follows the pointer via `--fx/--fy` (eased;
-  instant under reduced motion). Palette overrides live under `html[data-theme='dark']`
-  in `style.css`. No JS = light site, no switch.
+  is footer markup from `chrome.js`; `theme.js` wires it. Palette overrides live under
+  `html[data-theme='dark']` in `style.css`. Career/Contact get plain dark mode. Home
+  alone also gets the `.flashlight` overlay (added by `theme.js` when `.hero` exists;
+  fixed on the viewport centre, ignores the pointer, `pointer-events:none`, z 999; footer
+  is z 1000 so the switch is never dimmed). No JS = light site, no switch.
 - Home hero fades in piece by piece (opacity/blur only, so layout never shifts) and the
   name gradient slowly shimmers; both off under reduced motion.
 - The site font is Outfit Light (300), vendored as a woff2 under `vendor/outfit/` (OFL).
