@@ -7,6 +7,8 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script src="chrome.js" defer></script>
+    <script src="particles-bg.js" defer></script>
+    <script src="home.js" defer></script>
   </head>
   <body>
     <noscript>
@@ -19,7 +21,17 @@
       </nav>
     </noscript>
     <main>
-      <h1 data-testid="name">Hi, I'm Chaz.</h1>
+      <h1 data-testid="name">
+        <span class="wave" data-testid="wave" aria-hidden="true">👋</span>
+        Hi, I'm Chaz.
+      </h1>
+      <p class="role-line">
+        I'm also…
+        <span data-testid="role"
+          ><span class="role-static" data-testid="role-static">a Developer!</span
+          ><span class="role-live" data-testid="typing" aria-hidden="true"></span
+        ></span>
+      </p>
       <p data-testid="intro">This is a placeholder intro. Design coming soon.</p>
       <p data-testid="bio">
         Placeholder bio: Charlie Zukauskas builds things for the web. A short

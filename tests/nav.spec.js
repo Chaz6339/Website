@@ -47,6 +47,35 @@ for (const target of PAGES) {
   });
 }
 
+// Hover (or keyboard focus) draws a line under the link's text, drawn by its
+// list item's ::after.
+const underlineWidth = (link) =>
+  link.evaluate((el) => parseFloat(getComputedStyle(el.parentElement, '::after').width));
+const textWidth = (link) => link.evaluate((el) => el.getBoundingClientRect().width);
+
+test('a nav link draws an underline across its width on hover', async ({ page }) => {
+  await page.goto('/');
+  const link = siteNav(page).getByRole('link', { name: 'Career' });
+
+  expect(await underlineWidth(link)).toBe(0);
+
+  await link.hover();
+  const full = await textWidth(link);
+  await expect.poll(() => underlineWidth(link)).toBeCloseTo(full, 0);
+
+  await page.mouse.move(0, 0);
+  await expect.poll(() => underlineWidth(link)).toBe(0);
+});
+
+test('a nav link draws the underline when focused by keyboard', async ({ page }) => {
+  await page.goto('/');
+  const link = siteNav(page).getByRole('link', { name: 'Career' });
+
+  await link.focus();
+  const full = await textWidth(link);
+  await expect.poll(() => underlineWidth(link)).toBeCloseTo(full, 0);
+});
+
 test('the root URL marks Home as current', async ({ page }) => {
   await page.goto('/');
   await expect(siteNav(page).locator('[aria-current="page"]')).toHaveText('Home');
