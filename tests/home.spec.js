@@ -175,3 +175,49 @@ test.describe('with JavaScript disabled', () => {
     await expect(page.getByTestId('typing')).toBeHidden();
   });
 });
+
+test.describe('nav bubbles', () => {
+  test('Career and Contact are round bubbles, in view and clear of the text', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.goto('/');
+
+    const textTop = (await page.getByTestId('name').boundingBox()).y;
+    const textBottom = await page
+      .getByTestId('bio')
+      .boundingBox()
+      .then((b) => b.y + b.height);
+
+    for (const name of ['Career', 'Contact']) {
+      const bubble = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name });
+      await expect(bubble).toBeVisible();
+      const box = await bubble.boundingBox();
+      expect(Math.abs(box.width - box.height), name).toBeLessThan(1);
+      expect(box.width, name).toBeGreaterThan(80);
+      expect(await bubble.evaluate((el) => getComputedStyle(el).borderTopLeftRadius), name).toBe('50%');
+      // Fully on screen, and not over the text.
+      expect(box.x, name).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, name).toBeLessThanOrEqual(1200);
+      expect(box.y + box.height, name).toBeLessThanOrEqual(800);
+      expect(box.y >= textBottom || box.y + box.height <= textTop, name).toBe(true);
+    }
+  });
+
+  test('a bubble lights up on hover', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const bubble = page.getByRole('link', { name: 'Career' });
+    const border = () => bubble.evaluate((el) => getComputedStyle(el).borderTopColor);
+    const before = await border();
+    await bubble.hover();
+    await expect.poll(border).not.toBe(before);
+  });
+
+  test('bubbles bob gently, but not with reduced motion', async ({ page }) => {
+    await page.goto('/');
+    const bubble = page.getByRole('link', { name: 'Career' });
+    expect(await bubble.evaluate((el) => getComputedStyle(el).animationName)).not.toBe('none');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await bubble.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+});

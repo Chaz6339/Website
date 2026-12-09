@@ -9,6 +9,11 @@ const PAGES = [
   { name: 'Contact', path: '/contact.html', url: /\/contact\.html$/, marker: 'contact-title' },
 ];
 const LINK_NAMES = PAGES.map((p) => p.name);
+// Home has no header: the other pages are bubbles (and Home itself isn't listed).
+const HOME = PAGES[0];
+const HEADER_PAGES = PAGES.filter((p) => p !== HOME);
+const linksOn = (target) => (target === HOME ? LINK_NAMES.slice(1) : LINK_NAMES);
+const destsFrom = (target) => PAGES.filter((p) => linksOn(target).includes(p.name));
 
 const siteNav = (page) => page.getByRole('navigation', { name: 'Site' });
 
@@ -20,10 +25,10 @@ for (const target of PAGES) {
       await page.goto(target.path);
 
       await expect(page.getByTestId(target.marker)).toBeVisible();
-      await expect(page.locator('body > header')).toHaveCount(1);
+      await expect(page.locator('body > header')).toHaveCount(target === HOME ? 0 : 1);
       await expect(page.locator('body > footer')).toHaveCount(1);
       await expect(page.getByTestId('site-footer')).toBeVisible();
-      await expect(siteNav(page).getByRole('link')).toHaveText(LINK_NAMES);
+      await expect(siteNav(page).getByRole('link')).toHaveText(linksOn(target));
 
       expect(errors).toEqual([]);
     });
@@ -32,12 +37,18 @@ for (const target of PAGES) {
       await page.goto(target.path);
 
       const current = siteNav(page).locator('[aria-current="page"]');
+      if (target === HOME) {
+        await expect(siteNav(page).getByRole('link', { name: 'Home' })).toHaveCount(0);
+        return;
+      }
       await expect(current).toHaveCount(1);
       await expect(current).toHaveText(target.name);
     });
 
     test('each nav link reaches the right page', async ({ page }) => {
-      for (const dest of PAGES) {
+      // Home's bubbles float, so click them still (reduced motion stops the bobbing).
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const dest of destsFrom(target)) {
         await page.goto(target.path);
         await siteNav(page).getByRole('link', { name: dest.name }).click();
         await expect(page).toHaveURL(dest.url);
@@ -54,7 +65,7 @@ const underlineWidth = (link) =>
 const textWidth = (link) => link.evaluate((el) => el.getBoundingClientRect().width);
 
 test('a nav link draws an underline across its width on hover', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/contact.html');
   const link = siteNav(page).getByRole('link', { name: 'Career' });
 
   expect(await underlineWidth(link)).toBe(0);
@@ -68,7 +79,7 @@ test('a nav link draws an underline across its width on hover', async ({ page })
 });
 
 test('a nav link draws the underline when focused by keyboard', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/contact.html');
   const link = siteNav(page).getByRole('link', { name: 'Career' });
 
   await link.focus();
@@ -82,7 +93,7 @@ const header = (page) => page.locator('body > header');
 const headerBox = async (page) => /** @type {any} */ (await header(page).boundingBox());
 
 test('the header brand links home from every page', async ({ page }) => {
-  for (const { path } of PAGES) {
+  for (const { path } of HEADER_PAGES) {
     await page.goto(path);
     const brand = header(page).locator(':scope > a');
     await expect(brand).toHaveText(/Chaz/);
@@ -92,7 +103,7 @@ test('the header brand links home from every page', async ({ page }) => {
 });
 
 test('page content starts below the fixed header', async ({ page }) => {
-  for (const { path, marker } of PAGES) {
+  for (const { path, marker } of HEADER_PAGES) {
     await page.goto(path);
     const bar = await headerBox(page);
     const content = /** @type {any} */ (await page.getByTestId(marker).boundingBox());
@@ -129,9 +140,10 @@ test.describe('with reduced motion', () => {
   });
 });
 
-test('the root URL marks Home as current', async ({ page }) => {
+test('the root URL is Home: bubbles for the other pages, no header', async ({ page }) => {
   await page.goto('/');
-  await expect(siteNav(page).locator('[aria-current="page"]')).toHaveText('Home');
+  await expect(page.locator('body > header')).toHaveCount(0);
+  await expect(siteNav(page).getByRole('link')).toHaveText(['Career', 'Contact']);
 });
 
 test('clean URLs (as Vercel can serve them) mark the right page', async ({ page }) => {

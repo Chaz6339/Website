@@ -126,8 +126,64 @@ body > header nav li:focus-within::after {
   /* Exactly one viewport tall, pulled up over the body's top margin + header
      padding, so the text sits at the true centre of the screen. */
   min-height: 100vh;
-  margin-top: calc(-1 * (var(--header-h) + 2rem));
   text-align: center;
+}
+/* Home nav: the other pages as simple floating bubbles instead of a header
+   (chrome.js). They bob gently; hovering or focusing one lights it up. */
+.bubbles {
+  position: absolute;
+  inset: 0;
+  min-height: 100vh;
+  pointer-events: none; /* only the bubbles themselves catch clicks */
+}
+.bubble {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: clamp(5.5rem, 14vw, 7.5rem);
+  aspect-ratio: 1;
+  border: 1.5px solid rgba(74, 98, 163, 0.4);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.95),
+    rgba(138, 99, 210, 0.1) 55%,
+    rgba(74, 98, 163, 0.12)
+  );
+  color: var(--blue);
+  font-size: 1.05rem;
+  text-decoration: none;
+  pointer-events: auto;
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  animation: bob 6s ease-in-out infinite;
+}
+.bubble-1 {
+  left: 24vw;
+  bottom: 8vh;
+}
+.bubble-2 {
+  right: 24vw;
+  bottom: 13vh;
+  animation-delay: -3s;
+}
+.bubble:hover,
+.bubble:focus-visible {
+  transform: scale(1.1);
+  border-color: var(--violet);
+  box-shadow: 0 0 1.5rem rgba(138, 99, 210, 0.3);
+  outline: none;
+}
+@keyframes bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -0.9rem; }
+}
+/* Home has no header, so the hero is pulled up over the body margin only. */
+.hero {
+  margin-top: -2rem;
+}
+body.has-chrome .hero {
+  margin-top: calc(-1 * (var(--header-h) + 2rem));
 }
 h1[data-testid='name'] {
   margin: 0;
@@ -219,7 +275,8 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wave {
+  .wave,
+  .bubble {
     animation: none;
   }
   body > header,

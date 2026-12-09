@@ -24,7 +24,8 @@ global `~/.claude/CLAUDE.md`.
   Each page's own content lives in its `<main>`.
 - Shared chrome: `chrome.js` (loaded with `defer` on every page) is the single source
   of truth for the header, nav and footer. It injects them into `<body>` and marks the
-  current page's link with `aria-current="page"`. Each page also carries a `<noscript>`
+  current page's link with `aria-current="page"`. Home is the exception: no header; chrome.js injects the other
+  pages as floating `.bubble` links in a `nav.bubbles` (Home isn't listed), styled in `style.css`. Each page also carries a `<noscript>`
   copy of the nav links as the no-JS fallback. Adding a page means: create the HTML
   file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
   `chrome.js`, and add its link to every page's `<noscript>` nav.
