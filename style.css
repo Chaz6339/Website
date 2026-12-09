@@ -20,9 +20,60 @@ body {
   margin-bottom: 50vh;
 }
 
+/* Palette, carried over from the reference site and extended with a violet. */
+:root {
+  --blue: rgb(74, 98, 163);
+  --violet: #8a63d2;
+  --coral: #f44336;
+  --header-h: 3.5rem;
+}
+
+/* Header: fixed, frosted glass with a gradient hairline underneath. chrome.js
+   hides it while scrolling down (.is-hidden). Selectors say `body >` because
+   pages use <header> inside their own content too. */
+body.has-chrome {
+  padding-top: var(--header-h);
+}
+body > header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: transform 0.3s ease-in-out;
+}
+body > header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--blue), var(--violet), var(--coral));
+}
+body > header.is-hidden {
+  transform: translateY(-100%);
+}
+.brand {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+  text-decoration: none;
+}
+.brand span {
+  color: var(--coral);
+}
+
 /* Site nav: a horizontal row; a line grows under a link on hover or keyboard
-   focus. Colours are carried over from the reference site. */
-header nav ul,
+   focus. */
+body > header nav ul,
 noscript nav ul {
   display: flex;
   justify-content: flex-end;
@@ -31,34 +82,50 @@ noscript nav ul {
   padding: 0;
   list-style: none;
 }
-header nav li,
+body > header nav li,
 noscript nav li {
   position: relative;
   padding: 8px 12px;
 }
-header nav a,
+body > header nav a,
 noscript nav a {
   color: rgb(74, 74, 163);
   text-decoration: none;
 }
-header nav li::after {
+body > header nav li::after {
   content: '';
   display: block;
   width: 0;
   height: 2px;
   margin: auto;
-  background: #f44336;
+  background: var(--coral);
   transition: width 0.5s;
 }
-header nav li:hover::after,
-header nav li:focus-within::after {
+body > header nav li:hover::after,
+body > header nav li:focus-within::after {
   width: 100%;
 }
 
-/* Home greeting. */
+/* Home hero: greeting and typed role, centred over the particles. */
+.hero {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  min-height: 70vh;
+  text-align: center;
+}
 h1[data-testid='name'] {
-  color: rgb(74, 98, 163);
-  font-size: clamp(2.25rem, 8vw, 6rem);
+  margin: 0;
+  color: var(--blue);
+  font-size: clamp(2.25rem, 9vw, 6rem);
+  line-height: 1.1;
+}
+.name-grad {
+  background: linear-gradient(100deg, var(--blue), var(--violet));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .wave {
   display: inline-block;
@@ -76,24 +143,35 @@ h1[data-testid='name'] {
   100% { transform: rotate(0deg); }
 }
 .role-line {
-  color: rgb(74, 98, 163);
+  margin: 0;
+  color: var(--blue);
   font-size: clamp(1.25rem, 4vw, 2rem);
 }
+.about {
+  max-width: 40rem;
+  margin: 4rem auto;
+}
 
-/* "I'm also…" role. The static final role is the no-JS / reduced-motion
-   fallback; home.js swaps in the typed text (hidden from screen readers) and
-   keeps the static one only for them. */
+/* "I'm also…" role, set like typewriter output. The static final role is the
+   no-JS / reduced-motion fallback; home.js swaps in the typed text (hidden from
+   screen readers) and keeps the static one only for them. */
 .role-live {
   display: none;
   font-family: 'Courier New', monospace;
+  font-weight: 700;
 }
 .is-typing .role-live {
   display: inline;
 }
 .is-typing .role-live::after {
-  content: '|';
-  margin-left: 2px;
-  animation: blink 1s step-start infinite;
+  content: '';
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: var(--coral);
+  animation: blink 1s steps(1) infinite;
 }
 .is-typing .role-static {
   position: absolute;
@@ -107,8 +185,7 @@ h1[data-testid='name'] {
   50% { opacity: 0; }
 }
 
-/* Home background particles (particles-bg.js): behind everything, never
-   catches clicks. */
+/* Background motes (particles-bg.js): behind everything, never catches clicks. */
 .particles {
   position: fixed;
   inset: 0;
@@ -122,7 +199,8 @@ h1[data-testid='name'] {
   .wave {
     animation: none;
   }
-  header nav li::after {
+  body > header,
+  body > header nav li::after {
     transition: none;
   }
 }

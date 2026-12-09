@@ -76,6 +76,59 @@ test('a nav link draws the underline when focused by keyboard', async ({ page })
   await expect.poll(() => underlineWidth(link)).toBeCloseTo(full, 0);
 });
 
+// The fixed header: a brand link, never covers content, and tucks away while
+// scrolling down (returning on scroll up or keyboard focus).
+const header = (page) => page.locator('body > header');
+const headerBox = async (page) => /** @type {any} */ (await header(page).boundingBox());
+
+test('the header brand links home from every page', async ({ page }) => {
+  for (const { path } of PAGES) {
+    await page.goto(path);
+    const brand = header(page).locator(':scope > a');
+    await expect(brand).toHaveText(/Chaz/);
+    await brand.click();
+    await expect(page).toHaveURL(/\/(index\.html)?$/);
+  }
+});
+
+test('page content starts below the fixed header', async ({ page }) => {
+  for (const { path, marker } of PAGES) {
+    await page.goto(path);
+    const bar = await headerBox(page);
+    const content = /** @type {any} */ (await page.getByTestId(marker).boundingBox());
+    expect(content.y, path).toBeGreaterThanOrEqual(bar.y + bar.height);
+  }
+});
+
+test('the header hides on scroll down, returns on scroll up and on focus', async ({ page }) => {
+  await page.goto('/career.html');
+  expect((await headerBox(page)).y).toBe(0);
+
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(async () => (await headerBox(page)).y + (await headerBox(page)).height).toBeLessThanOrEqual(0);
+
+  await page.mouse.wheel(0, -200);
+  await expect.poll(async () => (await headerBox(page)).y).toBe(0);
+
+  await page.mouse.wheel(0, 600);
+  await expect.poll(async () => (await headerBox(page)).y).toBeLessThan(0);
+  await header(page).getByRole('link', { name: 'Contact' }).focus();
+  await expect.poll(async () => (await headerBox(page)).y).toBe(0);
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the header stays put while scrolling', async ({ page }) => {
+    await page.goto('/career.html');
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(500);
+    expect((await headerBox(page)).y).toBe(0);
+  });
+});
+
 test('the root URL marks Home as current', async ({ page }) => {
   await page.goto('/');
   await expect(siteNav(page).locator('[aria-current="page"]')).toHaveText('Home');

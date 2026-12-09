@@ -63,6 +63,34 @@ test('particles drift in the background without blocking the page', async ({ pag
     .toBe(true);
 });
 
+// Counts canvas pixels that are clearly coral (the pointer's colour), which
+// nothing else on the canvas uses.
+const coralPixels = (canvas) =>
+  canvas.evaluate((el) => {
+    const c = /** @type {HTMLCanvasElement} */ (el);
+    const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 40 && data[i] > 180 && data[i + 2] < 140) n++;
+    }
+    return n;
+  });
+
+test('particles react to the pointer, and let go when it leaves', async ({ page }) => {
+  await page.goto('/');
+  const canvas = page.getByTestId('particles');
+  await expect(canvas).toHaveCount(1);
+  await page.waitForTimeout(300);
+  expect(await coralPixels(canvas)).toBe(0);
+
+  await page.mouse.move(600, 400);
+  await page.mouse.move(620, 410);
+  await expect.poll(() => coralPixels(canvas)).toBeGreaterThan(0);
+
+  await page.evaluate(() => document.documentElement.dispatchEvent(new Event('pointerleave')));
+  await expect.poll(() => coralPixels(canvas)).toBe(0);
+});
+
 test('particles exist only on the home page', async ({ page }) => {
   await page.goto('/career.html');
   await expect(page.getByTestId('particles')).toHaveCount(0);
