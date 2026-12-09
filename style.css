@@ -10,6 +10,7 @@
 
 body {
   margin: 2rem;
+  color: var(--blue);
   font-family: 'Outfit', system-ui, sans-serif;
   font-weight: 300;
 }
@@ -163,7 +164,15 @@ h1[data-testid='name'] {
 }
 .about {
   max-width: 40rem;
-  margin: 4rem auto;
+  margin: 1rem auto 0;
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  line-height: 1.5;
+}
+.about p {
+  margin: 0 0 0.75rem;
+}
+footer {
+  text-align: center;
 }
 
 /* "I'm also…" role, set like typewriter output. The static final role is the

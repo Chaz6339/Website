@@ -93,21 +93,41 @@ test('particles ignore the pointer', async ({ page }) => {
   expect(await coralPixels(canvas)).toBe(0);
 });
 
-test('the greeting and role line are centred in the viewport, over the particles', async ({
+test('all home text is centred in the viewport, over the particles, in the blue', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('/');
 
-  const box = await page.locator('.hero').boundingBox();
-  const name = await page.getByTestId('name').boundingBox();
+  const ids = ['name', 'intro', 'bio'];
+  const boxes = [];
+  for (const id of ids) {
+    const loc = page.getByTestId(id);
+    const box = await loc.boundingBox();
+    // Visible without scrolling, and centred horizontally.
+    expect(box.y + box.height, id).toBeLessThanOrEqual(800);
+    expect(Math.abs(box.x + box.width / 2 - 600), id).toBeLessThan(10);
+    expect(await loc.evaluate((el) => getComputedStyle(el).textAlign), id).toBe('center');
+    boxes.push(box);
+  }
   const role = await page.locator('.role-line').boundingBox();
-  const top = Math.min(name.y, role.y);
-  const bottom = Math.max(name.y + name.height, role.y + role.height);
-  expect(box).not.toBeNull();
-  expect(Math.abs((name.x + name.width / 2) - 600)).toBeLessThan(10);
-  expect(Math.abs((role.x + role.width / 2) - 600)).toBeLessThan(10);
+  expect(Math.abs(role.x + role.width / 2 - 600)).toBeLessThan(10);
+
+  // The group as a whole is centred vertically.
+  const top = Math.min(...boxes.map((b) => b.y));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
   expect(Math.abs((top + bottom) / 2 - 400)).toBeLessThan(12);
+
+  // Nothing is black: body text takes the site blue.
+  for (const id of ids) {
+    expect(
+      await page.getByTestId(id).evaluate((el) => getComputedStyle(el).color),
+      id
+    ).toBe('rgb(74, 98, 163)');
+  }
+  expect(
+    await page.getByTestId('site-footer').evaluate((el) => getComputedStyle(el).color)
+  ).toBe('rgb(74, 98, 163)');
 });
 
 test('the hero is set in the vendored Outfit font', async ({ page }) => {
