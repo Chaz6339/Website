@@ -32,8 +32,8 @@ global `~/.claude/CLAUDE.md`.
   `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
   `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
   unchanged.
-- Home page enhancement: `particles-bg.js` (flow-field motes with fading trails; the pointer
-  is a coral ring that pulls and links nearby motes; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
+- Home page enhancement: `particles-bg.js` (a few small flow-field motes drifting on their own,
+  no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not
   `reduce`; otherwise the markup's static final role ("a Developer!") shows. Style,
   header, nav hover underline and wave emoji live in `style.css`. `chrome.js` also

@@ -63,8 +63,7 @@ test('particles drift in the background without blocking the page', async ({ pag
     .toBe(true);
 });
 
-// Counts canvas pixels that are clearly coral (the pointer's colour), which
-// nothing else on the canvas uses.
+// Counts canvas pixels that are clearly coral (the old pointer ring's colour).
 const coralPixels = (canvas) =>
   canvas.evaluate((el) => {
     const c = /** @type {HTMLCanvasElement} */ (el);
@@ -76,19 +75,32 @@ const coralPixels = (canvas) =>
     return n;
   });
 
-test('particles react to the pointer, and let go when it leaves', async ({ page }) => {
+test('particles ignore the pointer', async ({ page }) => {
   await page.goto('/');
   const canvas = page.getByTestId('particles');
   await expect(canvas).toHaveCount(1);
-  await page.waitForTimeout(300);
-  expect(await coralPixels(canvas)).toBe(0);
 
   await page.mouse.move(600, 400);
   await page.mouse.move(620, 410);
-  await expect.poll(() => coralPixels(canvas)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  expect(await coralPixels(canvas)).toBe(0);
+});
 
-  await page.evaluate(() => document.documentElement.dispatchEvent(new Event('pointerleave')));
-  await expect.poll(() => coralPixels(canvas)).toBe(0);
+test('the greeting and role line are centred in the viewport, over the particles', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/');
+
+  const box = await page.locator('.hero').boundingBox();
+  const name = await page.getByTestId('name').boundingBox();
+  const role = await page.locator('.role-line').boundingBox();
+  const top = Math.min(name.y, role.y);
+  const bottom = Math.max(name.y + name.height, role.y + role.height);
+  expect(box).not.toBeNull();
+  expect(Math.abs((name.x + name.width / 2) - 600)).toBeLessThan(10);
+  expect(Math.abs((role.x + role.width / 2) - 600)).toBeLessThan(10);
+  expect(Math.abs((top + bottom) / 2 - 400)).toBeLessThan(12);
 });
 
 test('particles exist only on the home page', async ({ page }) => {

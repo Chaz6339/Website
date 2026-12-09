@@ -112,7 +112,10 @@ body > header nav li:focus-within::after {
   place-content: center;
   justify-items: center;
   gap: 1.25rem;
-  min-height: 70vh;
+  /* Exactly one viewport tall, pulled up over the body's top margin + header
+     padding, so the text sits at the true centre of the screen. */
+  min-height: 100vh;
+  margin-top: calc(-1 * (var(--header-h) + 2rem));
   text-align: center;
 }
 h1[data-testid='name'] {
