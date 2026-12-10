@@ -1,70 +1,94 @@
-// About page enhancement: the stacked photo frames in .scene become a fixed,
-// full-viewport background that you travel through as you scroll. Each frame
-// crossfades into the next while slowly zooming toward its focal point
-// (data-focus="x% y%", also used to crop the photo on narrow screens), so it
-// feels like moving into the picture. Scrubbed by scroll in both directions.
+// About page enhancement: the scene's <video> becomes a fixed, full-viewport
+// background that scrolling scrubs, Apple-style. Scroll down to travel forward
+// through the journey, scroll up to rewind. The video is never played: its
+// currentTime eases toward (scroll progress x duration) every frame.
 // Pure progressive enhancement: with no JS, or with prefers-reduced-motion:
-// reduce, nothing here runs and the frames stay a plain gallery.
+// reduce, nothing here runs, the video is never downloaded and the stills stay
+// a plain gallery. If the video can't load or decode, we back out to that too.
 // Requires vendor/gsap/gsap.min.js and ScrollTrigger.min.js loaded first.
 (function () {
-  var ZOOM_PER_STEP = 0.1; // a frame zooms this much per transition it spends on screen
-  var BEHIND = 1; // frames kept loaded behind the current one...
-  var AHEAD = 2; // ...and ahead of it; the rest stay display:none (not downloaded)
+  var EASE = 0.14; // fraction of the remaining distance covered per 60fps frame
+  var MIN_STEP = 1 / 48; // don't bother seeking for less than half a 24fps frame
+  // Where the subject is, horizontally, at a video time [seconds, x%]. Narrow
+  // (portrait) screens only show a slice of the 16:9 video, so the crop follows
+  // this (garage centre, then the angler on the right, then the trout, then the desk).
+  var FOCUS = [[0, 50], [4, 50], [7, 58], [9, 68], [11.5, 82], [13.5, 55], [17, 50], [19, 62]];
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!window.gsap || !window.ScrollTrigger) return;
+  if (!window.gsap || !window.ScrollTrigger || !window.fetch || !window.URL) return;
 
   var main = document.querySelector('main');
-  var frames = Array.prototype.slice.call(document.querySelectorAll('.scene .scene-frame'));
-  var last = frames.length - 1;
-  if (!main || last < 1) return;
+  var video = document.querySelector('.scene-video');
+  var src = video && video.getAttribute('data-src');
+  if (!main || !src) return;
 
   var gsap = window.gsap;
   var ScrollTrigger = window.ScrollTrigger;
   gsap.registerPlugin(ScrollTrigger);
 
-  frames.forEach(function (img) {
-    var focus = (img.getAttribute('data-focus') || '50 50').split(' ');
-    img.style.objectPosition = focus[0] + '% ' + focus[1] + '%';
-    img.style.transformOrigin = focus[0] + '% ' + focus[1] + '%';
-  });
-
-  // Only frames near the current position are displayed, so lazy images far
-  // down the journey are not fetched until you approach them.
-  function showNear(t) {
-    var from = Math.floor(t) - BEHIND;
-    var to = Math.ceil(t) + AHEAD;
-    frames.forEach(function (img, i) {
-      img.classList.toggle('is-far', i < from || i > to);
-    });
-  }
-  function onScroll(self) {
-    showNear(self.progress * last);
-  }
-
+  // The poster (first scene) covers the page while the video downloads.
   main.classList.add('is-immersive');
-  showNear(0);
 
-  // One timeline step per transition. Frame i fades in over step i-1 -> i, on
-  // top of the one before it, and zooms from the moment it starts fading in
-  // until the next frame has fully covered it.
-  var tl = gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: {
+  function giveUp() {
+    main.classList.remove('is-immersive');
+    video.removeAttribute('src');
+  }
+
+  // Fetched whole into a blob, not streamed: every frame is then instantly
+  // seekable, on any server (a plain static server may not answer Range requests).
+  fetch(src)
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.blob();
+    })
+    .then(function (blob) {
+      video.addEventListener('error', giveUp, { once: true });
+      video.addEventListener('loadeddata', start, { once: true });
+      video.preload = 'auto'; // markup says none so no-JS visitors never pay for it
+      video.src = URL.createObjectURL(blob);
+    })
+    .catch(giveUp);
+
+  function focusAt(t) {
+    for (var i = 1; i < FOCUS.length; i++) {
+      if (t <= FOCUS[i][0]) {
+        var a = FOCUS[i - 1];
+        var b = FOCUS[i];
+        return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]);
+      }
+    }
+    return FOCUS[FOCUS.length - 1][1];
+  }
+
+  function start() {
+    // iOS Safari only paints seeks once the element has been "played" once.
+    var p = video.play();
+    if (p && p.then) p.then(function () { video.pause(); }, function () {});
+    else video.pause();
+
+    var target = 0; // scroll progress, 0-1
+    var current = 0; // eased progress actually shown
+    ScrollTrigger.create({
       trigger: document.body,
       start: 0,
       end: function () {
         return ScrollTrigger.maxScroll(window);
       },
-      scrub: 0.6,
-      onUpdate: onScroll,
-      onRefresh: onScroll,
-    },
-  });
-  frames.forEach(function (img, i) {
-    var start = Math.max(i - 1, 0);
-    var span = Math.min(i + 1, last) - start;
-    if (i > 0) tl.fromTo(img, { opacity: 0 }, { opacity: 1, duration: 1 }, i - 1);
-    tl.fromTo(img, { scale: 1 }, { scale: 1 + ZOOM_PER_STEP * span, duration: span }, start);
-  });
+      onUpdate: function (self) {
+        target = self.progress;
+      },
+      onRefresh: function (self) {
+        target = self.progress;
+      },
+    });
+
+    gsap.ticker.add(function (_time, deltaTime) {
+      // Frame-rate independent easing.
+      current += (target - current) * (1 - Math.pow(1 - EASE, deltaTime / 16.67));
+      if (Math.abs(target - current) < 0.0005) current = target;
+      var want = Math.min(current * video.duration, video.duration - MIN_STEP);
+      if (Math.abs(want - video.currentTime) >= MIN_STEP) video.currentTime = want;
+      video.style.objectPosition = focusAt(want).toFixed(1) + '% 50%';
+    });
+  }
 })();

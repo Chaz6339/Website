@@ -413,19 +413,23 @@ html[data-theme='dark'] .flashlight {
     );
 }
 
-/* About page. Without about.js (no JS, or reduced motion) the frames are a plain
-   gallery below the text. about.js adds .is-immersive to <main>, which fixes them
-   as a full-viewport background behind the text (the .particles pattern: z -1,
-   never catches the pointer) and puts the text on translucent cards. */
+/* About page. Without about.js (no JS, reduced motion, or the video failing to
+   load) the video is hidden and the stills are a plain gallery below the text.
+   about.js adds .is-immersive to <main>, which hides the stills and fixes the
+   video as a full-viewport background behind the text (the .particles pattern:
+   z -1, never catches the pointer); text sits on translucent cards. */
 .scene {
   display: grid;
   gap: 1rem;
   margin-top: 2rem;
 }
-.scene-frame {
+.scene-still {
   display: block;
   width: 100%;
   height: auto;
+}
+.scene-video {
+  display: none;
 }
 .is-immersive .scene {
   position: fixed;
@@ -433,20 +437,16 @@ html[data-theme='dark'] .flashlight {
   z-index: -1;
   margin: 0;
   overflow: hidden;
+  background: #000;
   pointer-events: none;
 }
-.is-immersive .scene-frame {
-  position: absolute;
-  inset: 0;
+.is-immersive .scene-video {
+  display: block;
+  width: 100%;
   height: 100%;
-  object-fit: cover; /* frames differ by a pixel or two; narrow screens crop to data-focus */
-  opacity: 0;
-  will-change: opacity, transform;
+  object-fit: cover; /* narrow screens crop the sides */
 }
-.is-immersive .scene-frame:first-child {
-  opacity: 1;
-}
-.is-immersive .scene-frame.is-far {
+.is-immersive .scene-still {
   display: none;
 }
 

@@ -34,15 +34,22 @@ global `~/.claude/CLAUDE.md`.
   `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
   `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
   unchanged.
-- About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the 14
-  `.scene-frame` images in `about.html` into a fixed `z-index:-1` background you travel through
-  by scrolling (scrubbed crossfade + slow zoom toward each frame's `data-focus="x% y%"`, which
-  also crops the photo on narrow screens). Text sits on heavy translucent cards (`.chapter`)
-  so it stays readable in light and dark. Frames beyond the next two are `display:none`
-  (`.is-far`) so lazy images aren't fetched early. No JS or reduced motion = a plain still
-  gallery below the text (`.is-immersive` on `<main>` is the enhanced state). Images live in
-  `about-images/`, numbered in story order, ~1600px-wide JPEGs at quality 60 made with macOS
-  `sips` from the originals in `../Photo-Frames/` (never move those). About copy is placeholder.
+- About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's
+  `<video class="scene-video">` into a fixed `z-index:-1` background scrubbed by scroll, Apple
+  style: `video.currentTime` eases toward scroll progress x duration (never played; scroll up =
+  rewind). The video is fetched whole into a blob (instantly seekable, and a plain static
+  server may not answer Range requests); `preload="none"` in markup so no-JS visitors never pay
+  for it, JS sets `preload=auto`. A `FOCUS` table in `about.js` moves `object-position` with
+  video time so portrait phones follow the subject (angler etc.); edit it if the video changes.
+  Text sits on heavy translucent `.chapter` cards. No JS, reduced motion, or a failed/undecodable
+  video = `.is-immersive` is never set (or removed) and the 5 `.scene-still` images are a plain
+  gallery below the text.
+  - Video: `about-video/journey.mp4`, 1280x720, 24fps, ~19s, ~8.5MB, no audio, H.264 with a
+    keyframe every 6 frames and no B-frames (cheap scrubbing). Built from 3 AI clips in
+    `../Video clips/` (outside the repo; never move/delete) joined with a 0.5s dissolve at each
+    joint, using `tools/join-clips.swift` (Swift/AVFoundation; usage in its header; no ffmpeg installed). Stills in
+    `about-images/still-N-*.jpg` were cut from it. Keep `FOCUS` and chapter count in step when
+    the video is replaced. About copy is placeholder.
 - Home page enhancement: `particles-bg.js` (a quiet scatter of little fish, coding symbols and lightbulbs drifting on a flow field on their own,
   no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not

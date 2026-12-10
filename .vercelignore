@@ -13,3 +13,4 @@ CLAUDE.md
 .gitignore
 .vercelignore
 .worktrees/
+tools/
