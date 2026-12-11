@@ -1,8 +1,11 @@
 // Career page enhancement: a stick figure walks in to the first job's logo, presents
-// it, then falls onto the next logo (and the next), presenting each. The figure is a
-// frame sequence scrubbed by scroll (never played), and each job fades in as the figure
-// reaches it. While it waits to fall and while it falls it stays on screen (it hangs just
-// under the header) so the page never goes blank between jobs.
+// it, then hops down onto the next logo (and the next), presenting each. The logos form
+// a zigzag staircase (see style.css), so each hop is an arc across and down, mirrored
+// when it goes left. The figure is a frame sequence scrubbed by scroll (never played),
+// and each job fades in as the figure reaches it. The story is laid out in scroll
+// pixels, anchored to the logos: show-job-i starts when logo i has scrolled up to a fixed
+// spot on screen, so the figure is always standing on (or hopping between) logos that
+// are in view.
 // Pure progressive enhancement over the static <ol class="timeline">: with no JS, or
 // with prefers-reduced-motion: reduce, nothing here runs and the static timeline shows
 // unchanged (a standing figure on each logo). Jobs are only ever faded with opacity
@@ -12,13 +15,14 @@
   var FRAME_DIR = 'career-frames/';
   // The figure's feet sit this far down its frame (matches --fig in style.css).
   var FEET = 0.97;
-  // How far the walk/fall goes per frame, in figure heights.
+  // How far the walk/hop goes per frame, in figure heights.
   var WALK_STRIDE = 0.1;
   var FALL_STRIDE = 0.35;
   // The walk ends this fraction of the way (from the start) short of the logo;
   // the rest is the slowing "arrive" steps.
   var ARRIVE_LEFT = 0.12;
-  // Relative scroll length of each stage. Real scroll is split in these proportions.
+  // Relative scroll length of each stage. The scroll available to a stretch of the story
+  // is split in these proportions.
   var WEIGHTS = { walk: 1.5, arrive: 0.5, show: 0.8, fall: 3, land: 0.6 };
   // Frame numbers per pose (the "show" art starts at 02).
   var FRAMES = {
@@ -66,37 +70,23 @@
     });
   });
 
-  // Story order, as consecutive slices of the scroll range (fractions 0-1, set in
-  // layout()): walk, arrive, show, then fall, land, show for each later job.
-  var plan = [];
-  var stages = [{ pose: 'walk' }, { pose: 'arrive' }, { pose: 'show' }];
+  // Story order: walk, arrive, then show job 0; then (fall, land) onto each later job
+  // and show it. `from`/`to` are scroll pixels, set in layout().
+  var plan = [{ pose: 'walk', node: 0 }, { pose: 'arrive', node: 0 }];
   for (var k = 1; k < items.length; k++) {
-    stages.push({ pose: 'fall', node: k }, { pose: 'land', node: k }, { pose: 'show', node: k });
+    plan.push({ pose: 'show', node: k - 1, hop: k }, { pose: 'fall', node: k, hop: k }, { pose: 'land', node: k, hop: k });
   }
-  var total = 0;
-  stages.forEach(function (s) {
-    total += WEIGHTS[s.pose];
-  });
-  (function () {
-    var at = 0;
-    stages.forEach(function (s) {
-      s.node = s.node || 0;
-      s.from = at / total;
-      at += WEIGHTS[s.pose];
-      s.to = at / total;
-      plan.push(s);
-    });
-  })();
+  plan.push({ pose: 'show', node: items.length - 1 });
 
   // Geometry in the wrapper's coordinates, recomputed on every ScrollTrigger refresh.
   var feetY = []; // y of the top of each logo, where the figure stands
-  var logoX = 0; // x of the logos' centre, where the figure stands
+  var logoX = []; // x of each logo's centre, where the figure stands
   var startX = 0;
   var wrapTop = 0; // wrapper's top in page coordinates
   var headerH = 0;
   var figW = 0;
   var figH = 0;
-  var revealU = [];
+  var revealAt = []; // scroll px at which each job fades in
   var revealed = items.map(function () {
     return null;
   });
@@ -108,19 +98,70 @@
   function layout() {
     var box = wrap.getBoundingClientRect();
     wrapTop = box.top + window.pageYOffset;
-    feetY = items.map(function (li) {
-      return logoOf(li).getBoundingClientRect().top - box.top;
+    var rects = items.map(function (li) {
+      return logoOf(li).getBoundingClientRect();
     });
-    var first = logoOf(items[0]).getBoundingClientRect();
-    logoX = first.left + first.width / 2 - box.left;
+    feetY = rects.map(function (r) {
+      return r.top - box.top;
+    });
+    logoX = rects.map(function (r) {
+      return r.left + r.width / 2 - box.left;
+    });
     var header = document.querySelector('body > header');
     headerH = header ? header.offsetHeight : 0;
     figW = figure.offsetWidth;
     figH = figure.offsetHeight;
     // Walks in from the right edge, fully on screen so the page never scrolls sideways.
-    startX = Math.max(logoX, box.width - figW / 2);
+    startX = Math.max(logoX[0], box.width - figW / 2);
+    layoutStory();
+  }
+
+  // Slice the scroll range into the stages. Logo i is `anchor` px below the top of the
+  // screen when its "show" starts: far enough down that the figure, at the top of its
+  // hop arc, is still under the header.
+  function layoutStory() {
+    var n = items.length;
+    var maxD = 0;
+    for (var i = 1; i < n; i++) maxD = Math.max(maxD, feetY[i] - feetY[i - 1]);
+    var anchor = headerH + figH * FEET + maxD / 4 + 8;
+    var at = feetY.map(function (y) {
+      return wrapTop + y - anchor; // scroll px at which that logo is at the anchor
+    });
+    at[0] = Math.max(at[0], 2); // the walk-in gets whatever scroll comes before logo 0
+    function slice(stages, from, to) {
+      var sum = stages.reduce(function (w, s) {
+        return w + WEIGHTS[s.pose];
+      }, 0);
+      var span = to - from;
+      var pos = from;
+      stages.forEach(function (s) {
+        s.from = pos;
+        pos += (span * WEIGHTS[s.pose]) / sum;
+        s.to = pos;
+      });
+    }
+    slice(plan.slice(0, 2), 0, at[0]);
+    for (var k = 1; k < n; k++) {
+      slice(
+        plan.filter(function (s) {
+          return s.hop === k;
+        }),
+        at[k - 1],
+        at[k]
+      );
+    }
+    // Size the room below the last logo so the page ends just after that logo reaches the
+    // anchor: the last "show" gets `slack` px of scroll, and the figure (riding up with the
+    // logo) stops short of the header. A fixed vh padding can't do this on every viewport.
+    var slack = headerH + maxD / 4;
+    var pad = parseFloat(window.getComputedStyle(wrap).paddingBottom) || 0;
+    var have = document.documentElement.scrollHeight - window.innerHeight;
+    wrap.style.paddingBottom = Math.max(0, pad + at[n - 1] + slack - have) + 'px';
+    var last = plan[plan.length - 1];
+    last.from = at[n - 1];
+    last.to = Math.max(maxScroll(), last.from + 1);
     // A job appears as the figure starts to land on it (the first is there from the start).
-    revealU = items.map(function (li, i) {
+    revealAt = items.map(function (li, i) {
       if (i === 0) return 0;
       return plan.filter(function (s) {
         return s.pose === 'land' && s.node === i;
@@ -137,52 +178,54 @@
     return f[Math.min(f.length - 1, Math.floor(t * f.length))];
   }
 
-  // Where the figure is, and which frame, at scroll fraction u. `floor` is the lowest
-  // the figure's feet may be (page coordinates): just far enough down that the whole
-  // figure is on screen under the header.
-  function figureAt(u, floor) {
+  // Where the figure is, which frame, and whether it is mirrored, at scroll position y (px).
+  // Frames face right (walking in faces left). Mirrored = facing left: on a right-hand
+  // logo (its text is to its left) and when hopping leftwards.
+  function figureAt(y) {
     var s = plan[plan.length - 1];
     for (var i = 0; i < plan.length; i++) {
-      if (u < plan[i].to) {
+      if (y < plan[i].to) {
         s = plan[i];
         break;
       }
     }
-    var t = Math.max(0, Math.min(1, (u - s.from) / (s.to - s.from)));
-    var midX = lerp(logoX, startX, ARRIVE_LEFT);
-    var x = logoX;
+    var t = Math.max(0, Math.min(1, (y - s.from) / (s.to - s.from)));
+    var midX = lerp(logoX[0], startX, ARRIVE_LEFT);
+    var x = logoX[s.node];
     var feet = feetY[s.node];
+    var flip = s.node % 2 === 1;
     var n;
     if (s.pose === 'walk') {
       x = lerp(startX, midX, t);
-      var steps = Math.floor((startX - x) / (figH * WALK_STRIDE));
-      n = FRAMES.walk[steps % FRAMES.walk.length];
+      flip = false;
+      n = FRAMES.walk[Math.floor((startX - x) / (figH * WALK_STRIDE)) % FRAMES.walk.length];
     } else if (s.pose === 'arrive') {
-      x = lerp(midX, logoX, t);
+      x = lerp(midX, logoX[0], t);
+      flip = false;
       n = pick('arrive', t);
     } else if (s.pose === 'fall') {
-      feet = lerp(feetY[s.node - 1], feetY[s.node], t * t); // gravity: speeds up
-      var dropped = Math.floor((feet - feetY[s.node - 1]) / (figH * FALL_STRIDE));
-      n = FRAMES.fall[dropped % FRAMES.fall.length];
+      // A hop: steady sideways, gravity downwards, so it leaves the logo in a flat arc
+      // and drops onto the next.
+      var x0 = logoX[s.node - 1];
+      var y0 = feetY[s.node - 1];
+      x = lerp(x0, logoX[s.node], t);
+      feet = lerp(y0, feetY[s.node], t * t);
+      flip = logoX[s.node] < x0;
+      var travelled = Math.sqrt((x - x0) * (x - x0) + (feet - y0) * (feet - y0));
+      n = FRAMES.fall[Math.floor(travelled / (figH * FALL_STRIDE)) % FRAMES.fall.length];
     } else {
       n = pick(s.pose, t);
     }
-    // Never leave the screen: if the logo it stands on (or falls from) has scrolled
-    // up under the header, hang just below the header instead. It never goes past the
-    // logo it is heading for.
-    var cap = feetY[s.pose === 'fall' ? s.node : Math.min(s.node + 1, items.length - 1)];
-    feet = Math.min(cap, Math.max(feet, floor));
-    return { pose: s.pose, src: frameUrl(s.pose, n), x: x, feet: feet };
+    return { pose: s.pose, src: frameUrl(s.pose, n), x: x, feet: feet, flip: flip };
   }
 
-  function render(u) {
-    var floor = window.pageYOffset - wrapTop + headerH + figH * FEET;
-    var f = figureAt(u, floor);
+  function render(y) {
+    var f = figureAt(y);
     if (figure.getAttribute('data-pose') !== f.pose) figure.setAttribute('data-pose', f.pose);
     if (figure.getAttribute('src') !== f.src) figure.setAttribute('src', f.src);
-    gsap.set(figure, { x: f.x - figW / 2, y: f.feet - figH * FEET });
+    gsap.set(figure, { x: f.x - figW / 2, y: f.feet - figH * FEET, scaleX: f.flip ? -1 : 1 });
     items.forEach(function (li, i) {
-      var show = u >= revealU[i] - 1e-6;
+      var show = y >= revealAt[i] - 1e-6;
       if (show === revealed[i]) return;
       revealed[i] = show;
       gsap.to(li, { opacity: show ? 1 : 0, duration: 0.4, overwrite: true });
@@ -194,7 +237,7 @@
   layout();
 
   // The whole page's scroll range drives the story: it ends on the current job at
-  // the bottom of the page.
+  // the bottom of the page. ScrollTrigger supplies refresh/scroll events and the max.
   var trigger = window.ScrollTrigger.create({
     trigger: wrap,
     start: 0,
@@ -215,9 +258,9 @@
   // Called with the ScrollTrigger instance (also during create(), before
   // `trigger` is assigned).
   function update(self) {
-    // No scroll range to animate across: show everything, fully drawn.
-    if (self.end <= self.start) return render(1);
-    render(self.progress);
+    // No scroll range to animate across: show everything.
+    if (self.end <= self.start) return render(Infinity);
+    render(window.pageYOffset);
   }
 
   update(trigger);

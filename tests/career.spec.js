@@ -163,8 +163,8 @@ test('scrolling reveals jobs progressively, ending on the current job', async ({
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(count);
   await expect(page.getByRole('heading', { name: 'Senior Placeholder' })).toBeAttached();
 
-  // Scrolling partway reveals more.
-  await scrollToFraction(page, 0.5);
+  // Scrolling partway (past the walk-in and the first hop) reveals more, but not all.
+  await scrollToFraction(page, 0.7);
   await expect.poll(() => revealedCount(page)).toBeGreaterThanOrEqual(2);
   const midRevealed = await revealedCount(page);
 
@@ -213,6 +213,7 @@ async function figureState(page) {
     return {
       pose: fig.getAttribute('data-pose'),
       src: fig.getAttribute('src'),
+      flip: new DOMMatrix(getComputedStyle(fig).transform).a < 0, // mirrored to face left
       cx: r.left + r.width / 2 + scrollX,
       feet: r.top + r.height * 0.97 + scrollY, // feet sit at ~97% of the frame
       top: r.top, // viewport coordinates
@@ -265,20 +266,38 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
   expect(Math.abs(end.cx - lastLogo.cx)).toBeLessThan(4);
   expect(Math.abs(end.feet - lastLogo.top)).toBeLessThan(6); // feet on the logo's top edge
 
-  // It only ever moves left while walking and down while falling, never backwards.
+  // It never moves up the page, and only moves left while it is walking in.
   for (let i = 1; i < states.length; i++) {
     expect(states[i].feet).toBeGreaterThanOrEqual(states[i - 1].feet - 1);
-    expect(states[i].cx).toBeLessThanOrEqual(states[i - 1].cx + 1);
+    if (states[i].pose === 'walk' || states[i].pose === 'arrive') {
+      expect(states[i].cx).toBeLessThanOrEqual(states[i - 1].cx + 1);
+    }
   }
-  // Presenting on each logo it has reached, standing on top of it, unless that logo has
-  // scrolled out of view: then the figure hangs at the top of the screen, waiting to fall.
+  // Presenting on a logo: standing on top of it, centred on it, facing its text
+  // (mirrored on the right-hand logos, whose text is to their left). If that logo has
+  // scrolled up under the header, the figure hangs just below the header instead.
   states
-    .filter((s) => s.pose === 'show')
+    .filter((s) => s.pose === 'show' || s.pose === 'land')
     .forEach((s) => {
-      const nearest = s.logos.reduce((a, b) => (Math.abs(b.top - s.feet) < Math.abs(a.top - s.feet) ? b : a));
-      const hanging = s.feet - nearest.top >= 6 && s.top <= 100; // pinned under the header
-      if (!hanging) expect(Math.abs(s.feet - nearest.top)).toBeLessThan(6);
-      expect(Math.abs(s.cx - nearest.cx)).toBeLessThan(4);
+      const i = s.logos.reduce((a, b, j) => (Math.abs(b.top - s.feet) < Math.abs(s.logos[a].top - s.feet) ? j : a), 0);
+      const hanging = s.feet - s.logos[i].top >= 6 && s.top <= 100; // pinned under the header
+      if (!hanging) expect(Math.abs(s.feet - s.logos[i].top), `${s.pose} feet`).toBeLessThan(6);
+      expect(Math.abs(s.cx - s.logos[i].cx), `${s.pose} cx`).toBeLessThan(4);
+      expect(s.flip, `${s.pose} on logo ${i} flipped`).toBe(i % 2 === 1);
+    });
+  // Hopping: the figure travels from one logo's centre to the next, between them,
+  // mirrored when it goes leftwards.
+  states
+    .filter((s) => s.pose === 'fall')
+    .forEach((s) => {
+      const xs = s.logos.map((l) => l.cx);
+      // The logo it left: the last one whose top is at or above its feet.
+      const from = Math.min(s.logos.findLastIndex((l) => l.top <= s.feet + 2), xs.length - 2);
+      const a = xs[from];
+      const b = xs[from + 1];
+      expect(s.cx, 'fall cx between logos').toBeGreaterThanOrEqual(Math.min(a, b) - 4);
+      expect(s.cx, 'fall cx between logos').toBeLessThanOrEqual(Math.max(a, b) + 4);
+      expect(s.flip, 'fall faces its direction').toBe(b < a);
     });
 
   // The figure never leaves the screen: no blank page between jobs.
@@ -290,6 +309,22 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
   // Every frame it used loaded fine (trackPageErrors flags any 404).
   expect(new Set(states.map((s) => s.src)).size).toBeGreaterThan(8);
   expect(errors).toEqual([]);
+});
+
+/** Every logo is lower than the one before and alternates sides: a zigzag staircase. */
+function expectZigzagStaircase(logos, minDx) {
+  expect(logos.length).toBeGreaterThanOrEqual(3);
+  for (let i = 1; i < logos.length; i++) {
+    expect(logos[i].top, `logo ${i} lower than ${i - 1}`).toBeGreaterThan(logos[i - 1].top + 40);
+    const dx = logos[i].cx - logos[i - 1].cx;
+    expect(Math.abs(dx), `logo ${i} offset sideways`).toBeGreaterThan(minDx);
+    expect(Math.sign(dx), `logo ${i} side`).toBe(i % 2 === 1 ? 1 : -1);
+  }
+}
+
+test('logos form a zigzag staircase going down', async ({ page }) => {
+  await page.goto('/career.html');
+  expectZigzagStaircase((await figureState(page)).logos, 150);
 });
 
 test('stick figure turns white in dark mode so it stays visible', async ({ page }) => {
@@ -314,5 +349,6 @@ test.describe('on a phone', () => {
     const end = states.at(-1);
     expect(end.pose).toBe('show');
     expect(Math.abs(end.feet - end.logos.at(-1).top)).toBeLessThan(6);
+    expectZigzagStaircase(end.logos, 60);
   });
 });

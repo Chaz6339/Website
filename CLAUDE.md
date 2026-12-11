@@ -36,9 +36,12 @@ global `~/.claude/CLAUDE.md`.
   `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
   figure (`[data-testid=career-figure]`, `data-pose`) is a frame sequence from `career-frames/`
   scrubbed by the whole page's scroll: walk in from the right, arrive, show, then fall/land/show per
-  later job. `WEIGHTS` in `career.js` split the scroll between stages; there is no drawn line; the figure never
-  leaves the screen (it hangs just under the header when its logo has scrolled away, capped at the next
-  logo; `figureAt` floor); each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
+  later job. Enhanced layout is a zigzag staircase: each logo `--step` (style.css) lower than the last, odd ones on
+  the right with text to their left. The story is laid out in scroll pixels by `layoutStory` (`WEIGHTS` split each
+  stretch between logos): show-job-i starts when logo i has scrolled to an `anchor` y, so the figure always stands
+  on logos in view; falls are mirrored when hopping left. `layoutStory` also sets the `.timeline-scroll` bottom padding so
+  the page ends just after the last logo reaches the anchor (figure never rides off under the header). No drawn line;
+  each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
   Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
   move/delete). Logos map: Bucknell B, AiD, red-dotted i (alt text is descriptive; job copy is still placeholder).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's

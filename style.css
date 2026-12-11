@@ -71,20 +71,28 @@ html[data-theme='dark'] .career-figure {
 }
 
 /* Enhanced state (career.js adds .is-scroll-drawn when motion is allowed): one
-   animated figure replaces the per-job poses, with room above the first logo
-   for it, scroll room between jobs, and below the last. */
+   animated figure replaces the per-job poses. The jobs form a zigzag staircase:
+   each logo `--step` lower than the last, odd ones on the right with their text
+   to the left. Room above the first logo for the figure, and below the last. */
 .timeline-scroll {
   position: relative;
 }
 .timeline-scroll.is-scroll-drawn {
-  padding-top: var(--fig);
-  padding-bottom: 20vh;
+  --step: calc(var(--fig) + 7rem); /* from one logo's top to the next: close, figure fits between */
+  max-width: 52rem;
+  margin-inline: auto;
+  padding-top: calc(var(--fig) + 45vh); /* scroll room for the walk-in */
+  padding-bottom: 37vh; /* fallback: career.js sets the exact value so the page ends on the last logo */
+}
+.timeline-scroll.is-scroll-drawn .timeline-item:nth-child(even) {
+  flex-direction: row-reverse;
+  text-align: right;
 }
 .timeline-scroll.is-scroll-drawn .job-figure {
   display: none;
 }
 .timeline-scroll.is-scroll-drawn .timeline-item:not(:last-child) {
-  margin-bottom: 100vh;
+  margin-bottom: calc(var(--step) - var(--badge));
 }
 .career-figure {
   position: absolute;
