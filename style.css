@@ -454,21 +454,27 @@ html[data-theme='dark'] .flashlight {
 .is-immersive .chapter {
   box-sizing: border-box;
   max-width: 28rem;
-  margin: 0 0 100vh;
+  margin: 0 0 var(--gap, 100vh);
   padding: 1.25rem 1.5rem;
   border-radius: 0.75rem;
   background: rgba(255, 255, 255, 0.92);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-.is-immersive .chapter:first-child {
-  margin-top: 25vh;
+.is-immersive .chapter:first-of-type {
+  margin-top: var(--lead, 100vh); /* the closed garage has no text */
 }
-.is-immersive .chapter:nth-child(even) {
-  margin-left: auto;
+/* The page title stays for screen readers but is not drawn over the video. */
+.is-immersive .about-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .is-immersive .chapter:last-of-type {
-  margin-bottom: 2rem;
+  margin-bottom: var(--tail, 2rem);
 }
 .chapter h1,
 .chapter h2 {

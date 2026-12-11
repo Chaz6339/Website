@@ -41,7 +41,11 @@ global `~/.claude/CLAUDE.md`.
   server may not answer Range requests); `preload="none"` in markup so no-JS visitors never pay
   for it, JS sets `preload=auto`. A `FOCUS` table in `about.js` moves `object-position` with
   video time so portrait phones follow the subject (angler etc.); edit it if the video changes.
-  Text sits on heavy translucent `.chapter` cards. No JS, reduced motion, or a failed/undecodable
+  Text sits on heavy translucent `.chapter` cards, all left-aligned (the angler and the desk
+  person are on the right). Card timing is spacing, not script: `--lead` (before the first card;
+  garage has no text), `--gap` and `--tail` (inline on each `<section>` in `about.html`) set when
+  each card centres over its scene; `tests/about.spec.js` `SCENES` holds the video-second windows.
+  The `<h1>` is visually hidden when immersive, kept for screen readers. No JS, reduced motion, or a failed/undecodable
   video = `.is-immersive` is never set (or removed) and the 5 `.scene-still` images are a plain
   gallery below the text.
   - Video: `about-video/journey.mp4`, 1920x1080, 24fps, ~22s, ~11MB (rebuilt Dec 11 from 3 new 1080p clips; build with `W=1920 H=1080`), no audio, H.264 with a
@@ -49,7 +53,7 @@ global `~/.claude/CLAUDE.md`.
     `../Video clips/` (outside the repo; never move/delete) joined with a 0.5s dissolve at each
     joint, using `tools/join-clips.swift` (Swift/AVFoundation; usage in its header; no ffmpeg installed). Stills in
     `about-images/still-N-*.jpg` were cut from it. Keep `FOCUS` and chapter count in step when
-    the video is replaced. About copy is placeholder.
+    the video is replaced. About copy: Car Enthusiast, An Outdoorsman (header-only card, then the fly-fishing line), I'm an Innovator.
 - Home page enhancement: `particles-bg.js` (a quiet scatter of little fish, coding symbols and lightbulbs drifting on a flow field on their own,
   no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not

@@ -55,7 +55,7 @@ test('About loads with no errors: a title, chapters of text and a decorative sce
   await ready(page);
 
   await expect(page.getByTestId('about-title')).toBeVisible();
-  expect(await chapters(page).count()).toBeGreaterThanOrEqual(5);
+  expect(await chapters(page).count()).toBeGreaterThanOrEqual(4);
   await expect(scene(page)).toHaveAttribute('aria-hidden', 'true');
   await expect(stills(page)).toHaveCount(STILL_COUNT);
   for (let i = 0; i < STILL_COUNT; i++) await expect(stills(page).nth(i)).toHaveAttribute('alt', '');
@@ -142,12 +142,56 @@ test('if the video fails to load, the page falls back to the plain gallery', asy
   await expect(page.getByTestId('about-title')).toBeVisible();
 });
 
+// The copy, and when each card arrives. No text over the closed garage; the
+// "Car Enthusiast" card arrives as the doors open on the cars, "An Outdoorsman"
+// at the top of the river, the fly-fishing line with the angler, "I'm an
+// Innovator" in the room. Windows are in video seconds (see about-video/journey.mp4).
+const SCENES = [
+  { heading: /^Car Enthusiast$/, text: /vintage cars/, from: 3.5, to: 6.5 },
+  { heading: /^An Outdoorsman$/, text: null, from: 7, to: 9.5 },
+  { heading: null, text: /fly fisherman/, from: 10, to: 14 },
+  { heading: /^I.m an Innovator$/, text: /building/, from: 17.5, to: 22 },
+];
+
+test('the cards carry the About copy', async ({ page }) => {
+  await page.goto('/about.html');
+  await expect(chapters(page)).toHaveCount(SCENES.length);
+  for (const [i, sc] of SCENES.entries()) {
+    const card = chapters(page).nth(i);
+    if (sc.heading) await expect(card.locator('h2')).toHaveText(sc.heading);
+    else await expect(card.locator('h2')).toHaveCount(0);
+    if (sc.text) await expect(card.locator('p')).toHaveText(sc.text);
+    else await expect(card.locator('p')).toHaveCount(0);
+  }
+});
+
+test('no text over the closed garage, and each card arrives at its scene', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/about.html');
+  await ready(page);
+  await expect(chapters(page).first()).not.toBeInViewport();
+
+  const total = await duration(page);
+  const times = await chapters(page).evaluateAll((els, dur) => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const centre = r.top + window.scrollY + r.height / 2 - window.innerHeight / 2;
+      return (centre / max) * dur;
+    });
+  }, total);
+  for (const [i, sc] of SCENES.entries()) {
+    expect(times[i], `card ${i}`).toBeGreaterThanOrEqual(sc.from);
+    expect(times[i], `card ${i}`).toBeLessThanOrEqual(sc.to);
+  }
+});
+
 test('page is long enough to travel, and the last chapter is reachable', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/about.html');
   await ready(page);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  expect(height).toBeGreaterThan(800 * 6);
+  expect(height).toBeGreaterThan(800 * 4);
   await scrollToProgress(page, 1);
   await expect(chapters(page).last()).toBeInViewport();
 });
@@ -199,7 +243,7 @@ for (const [label, opts] of /** @type {[string, any][]} */ ([
       await page.waitForTimeout(500);
 
       await expect(page.getByTestId('about-title')).toBeVisible();
-      expect(await chapters(page).count()).toBeGreaterThanOrEqual(5);
+      expect(await chapters(page).count()).toBeGreaterThanOrEqual(4);
       expect(await scene(page).evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
       await expect(video(page)).toBeHidden();
       expect(requested.some((u) => /\.mp4/.test(u))).toBe(false);
