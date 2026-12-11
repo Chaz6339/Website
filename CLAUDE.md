@@ -53,7 +53,7 @@ global `~/.claude/CLAUDE.md`.
     `../Video clips/` (outside the repo; never move/delete) joined with a 0.5s dissolve at each
     joint, using `tools/join-clips.swift` (Swift/AVFoundation; usage in its header; no ffmpeg installed). Stills in
     `about-images/still-N-*.jpg` were cut from it. Keep `FOCUS` and chapter count in step when
-    the video is replaced. About copy: Car Enthusiast, An Outdoorsman (header-only card, then the fly-fishing line), I'm an Innovator.
+    the video is replaced. About copy: 3 cards (cars, outdoors/fly fishing, innovator), written as short stories rather than labels.
 - Home page enhancement: `particles-bg.js` (a quiet scatter of little fish, coding symbols and lightbulbs drifting on a flow field on their own,
   no pointer interaction; fixed canvas, own code, no library) and `home.js` (types the "I'm also… <role>" line).
   Both are deferred, run only when JS is on and `prefers-reduced-motion` is not

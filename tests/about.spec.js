@@ -55,7 +55,7 @@ test('About loads with no errors: a title, chapters of text and a decorative sce
   await ready(page);
 
   await expect(page.getByTestId('about-title')).toBeVisible();
-  expect(await chapters(page).count()).toBeGreaterThanOrEqual(4);
+  expect(await chapters(page).count()).toBeGreaterThanOrEqual(3);
   await expect(scene(page)).toHaveAttribute('aria-hidden', 'true');
   await expect(stills(page)).toHaveCount(STILL_COUNT);
   for (let i = 0; i < STILL_COUNT; i++) await expect(stills(page).nth(i)).toHaveAttribute('alt', '');
@@ -143,14 +143,13 @@ test('if the video fails to load, the page falls back to the plain gallery', asy
 });
 
 // The copy, and when each card arrives. No text over the closed garage; the
-// "Car Enthusiast" card arrives as the doors open on the cars, "An Outdoorsman"
-// at the top of the river, the fly-fishing line with the angler, "I'm an
-// Innovator" in the room. Windows are in video seconds (see about-video/journey.mp4).
+// cars card arrives as the doors open on the cars, the outdoors card (header and
+// fly-fishing story together) with the angler, the innovator card in the room.
+// Windows are in video seconds (see about-video/journey.mp4).
 const SCENES = [
-  { heading: /^Car Enthusiast$/, text: /vintage cars/, from: 3.5, to: 6.5 },
-  { heading: /^An Outdoorsman$/, text: null, from: 7, to: 9.5 },
-  { heading: null, text: /fly fisherman/, from: 10, to: 14 },
-  { heading: /^I.m an Innovator$/, text: /building/, from: 17.5, to: 22 },
+  { heading: /^Someday, a garage like this\.$/, text: /vintage/, from: 3.5, to: 6.5 },
+  { heading: /^An Outdoorsman$/, text: /fisheries/, from: 9.5, to: 13.5 },
+  { heading: /^I.m an Innovator$/, text: /build/, from: 17.5, to: 22 },
 ];
 
 test('the cards carry the About copy', async ({ page }) => {
@@ -158,10 +157,8 @@ test('the cards carry the About copy', async ({ page }) => {
   await expect(chapters(page)).toHaveCount(SCENES.length);
   for (const [i, sc] of SCENES.entries()) {
     const card = chapters(page).nth(i);
-    if (sc.heading) await expect(card.locator('h2')).toHaveText(sc.heading);
-    else await expect(card.locator('h2')).toHaveCount(0);
-    if (sc.text) await expect(card.locator('p')).toHaveText(sc.text);
-    else await expect(card.locator('p')).toHaveCount(0);
+    await expect(card.locator('h2')).toHaveText(sc.heading);
+    await expect(card.locator('p')).toHaveText(sc.text);
   }
 });
 
@@ -243,7 +240,7 @@ for (const [label, opts] of /** @type {[string, any][]} */ ([
       await page.waitForTimeout(500);
 
       await expect(page.getByTestId('about-title')).toBeVisible();
-      expect(await chapters(page).count()).toBeGreaterThanOrEqual(4);
+      expect(await chapters(page).count()).toBeGreaterThanOrEqual(3);
       expect(await scene(page).evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
       await expect(video(page)).toBeHidden();
       expect(requested.some((u) => /\.mp4/.test(u))).toBe(false);
