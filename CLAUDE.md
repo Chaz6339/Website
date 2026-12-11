@@ -44,7 +44,7 @@ global `~/.claude/CLAUDE.md`.
   Text sits on heavy translucent `.chapter` cards. No JS, reduced motion, or a failed/undecodable
   video = `.is-immersive` is never set (or removed) and the 5 `.scene-still` images are a plain
   gallery below the text.
-  - Video: `about-video/journey.mp4`, 1280x720, 24fps, ~19s, ~8.5MB, no audio, H.264 with a
+  - Video: `about-video/journey.mp4`, 1920x1080, 24fps, ~22s, ~11MB (rebuilt Dec 11 from 3 new 1080p clips; build with `W=1920 H=1080`), no audio, H.264 with a
     keyframe every 6 frames and no B-frames (cheap scrubbing). Built from 3 AI clips in
     `../Video clips/` (outside the repo; never move/delete) joined with a 0.5s dissolve at each
     joint, using `tools/join-clips.swift` (Swift/AVFoundation; usage in its header; no ffmpeg installed). Stills in

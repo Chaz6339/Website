@@ -12,7 +12,7 @@
   // Where the subject is, horizontally, at a video time [seconds, x%]. Narrow
   // (portrait) screens only show a slice of the 16:9 video, so the crop follows
   // this (garage centre, then the angler on the right, then the trout, then the desk).
-  var FOCUS = [[0, 50], [4, 50], [7, 58], [9, 68], [11.5, 82], [13.5, 55], [17, 50], [19, 62]];
+  var FOCUS = [[0, 50], [5, 50], [8, 55], [9.5, 62], [12, 68], [14, 72], [15.5, 48], [17.5, 50], [19, 68], [22, 72]];
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!window.gsap || !window.ScrollTrigger || !window.fetch || !window.URL) return;

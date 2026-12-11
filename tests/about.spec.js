@@ -184,7 +184,7 @@ test('no sideways scroll on a phone', async ({ page }) => {
 });
 
 // Plain fallback (reduced motion, or no JS): no fixed scene, no scrubbing, and the
-// 8MB video is never downloaded. The stills are just a gallery below the text.
+// 11MB video is never downloaded. The stills are just a gallery below the text.
 for (const [label, opts] of /** @type {[string, any][]} */ ([
   ['reduced motion', { reducedMotion: 'reduce' }],
   ['JavaScript disabled', { javaScriptEnabled: false }],

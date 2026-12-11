@@ -1,6 +1,7 @@
 // Dev-only (not deployed): joins the AI clips into about-video/journey.mp4 with a dissolve at each joint.
 // Build and run (macOS, no ffmpeg needed):
 //   swiftc -O -o /tmp/join tools/join-clips.swift
+//   (output size defaults to 1280x720; override with W=1920 H=1080 in the environment)
 //   /tmp/join about-video/journey.mp4 3500000 12 "../Video clips/Clip1.mp4" "../Video clips/Clip2.mp4" "../Video clips/Clip3.mp4"
 import AVFoundation
 import CoreImage
@@ -9,7 +10,8 @@ import CoreVideo
 let a = CommandLine.arguments
 let out = URL(fileURLWithPath: a[1]); let bitrate = Int(a[2])!; let N = Int(a[3])!
 let clips = Array(a[4...])
-let W = 1280, H = 720, FPS: Int32 = 24
+let env = ProcessInfo.processInfo.environment
+let W = Int(env["W"] ?? "1280")!, H = Int(env["H"] ?? "720")!, FPS: Int32 = 24
 try? FileManager.default.removeItem(at: out)
 let writer = try AVAssetWriter(outputURL: out, fileType: .mp4)
 let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
