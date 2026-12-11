@@ -58,6 +58,24 @@ test('only the last job is marked as current, in markup and in text', async ({ p
   await expect(jobs(page).last().locator('time[datetime]')).toHaveCount(1);
 });
 
+test('every job has a loaded logo with alt text, all different', async ({ page, baseURL }) => {
+  const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
+  await page.goto('/career.html');
+
+  const count = await jobs(page).count();
+  const srcs = [];
+  for (let i = 0; i < count; i++) {
+    const logo = jobs(page).nth(i).locator('img[data-job-logo]');
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute('alt', /\S/);
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate((img) => /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
+    srcs.push(await logo.getAttribute('src'));
+  }
+  expect(new Set(srcs).size).toBe(count);
+  expect(errors).toEqual([]);
+});
+
 test.describe('with JavaScript disabled', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -75,6 +93,7 @@ test.describe('with JavaScript disabled', () => {
     }
     await expect(jobs(page).last()).toContainText('Current');
     await expectStaticTimeline(page);
+    await expectStaticFigures(page);
   });
 });
 
@@ -111,6 +130,21 @@ async function expectStaticTimeline(page) {
   const opacities = await jobOpacities(page);
   expect(opacities.length).toBeGreaterThanOrEqual(3);
   expect(opacities.every((o) => o === 1), opacities.join(', ')).toBe(true);
+}
+
+const figure = (page) => page.getByTestId('career-figure');
+
+/** Static fallback: one decorative standing figure per job, no animated figure. */
+async function expectStaticFigures(page) {
+  await expect(figure(page)).toHaveCount(0);
+  const count = await jobs(page).count();
+  for (let i = 0; i < count; i++) {
+    const pose = jobs(page).nth(i).locator('img[data-job-figure]');
+    await expect(pose).toHaveCount(1);
+    await expect(pose).toBeVisible();
+    await expect(pose).toHaveAttribute('alt', '');
+    expect(await pose.evaluate((img) => /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
+  }
 }
 
 test('scrolling draws the path and reveals jobs progressively, ending on the current job', async ({
@@ -174,8 +208,117 @@ test.describe('with prefers-reduced-motion: reduce', () => {
 
     await scrollToFraction(page, 1);
     await expectStaticTimeline(page);
+    await expectStaticFigures(page);
     await expect(jobs(page).last()).toContainText('Current');
 
     expect(errors).toEqual([]);
+  });
+});
+
+// --- Stick figure (progressive enhancement) --------------------------------
+
+/** Pose, box and the box of every logo, in page coordinates. */
+async function figureState(page) {
+  return page.evaluate(() => {
+    const fig = document.querySelector('[data-testid="career-figure"]');
+    if (!fig) return null;
+    const r = fig.getBoundingClientRect();
+    const logos = [...document.querySelectorAll('img[data-job-logo]')].map((l) => {
+      const b = l.getBoundingClientRect();
+      return { cx: b.left + b.width / 2 + scrollX, top: b.top + scrollY };
+    });
+    return {
+      pose: fig.getAttribute('data-pose'),
+      src: fig.getAttribute('src'),
+      cx: r.left + r.width / 2 + scrollX,
+      feet: r.top + r.height * 0.97 + scrollY, // feet sit at ~97% of the frame
+      logos,
+    };
+  });
+}
+
+/** Scroll through the page in small steps, recording the figure each time. */
+async function sweep(page, steps = 120) {
+  const states = [];
+  for (let i = 0; i <= steps; i++) {
+    await scrollToFraction(page, i / steps);
+    await page.waitForTimeout(30);
+    states.push(await figureState(page));
+  }
+  return states;
+}
+
+test('stick figure walks in, presents, then falls onto each next logo and presents again', async ({
+  page,
+  baseURL,
+}) => {
+  const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
+  await page.goto('/career.html');
+  await expect(figure(page)).toHaveCount(1);
+  await expect(figure(page)).toHaveAttribute('aria-hidden', 'true');
+  await expect(figure(page)).toHaveAttribute('alt', '');
+  // The per-job static figures are replaced by the one animated figure.
+  await expect(page.locator('img[data-job-figure]:visible')).toHaveCount(0);
+
+  const states = await sweep(page);
+  const poses = states.map((s) => s.pose);
+
+  // Poses appear in story order: walk, arrive, show, then (fall, land, show) once per later job.
+  const runs = poses.filter((p, i) => p !== poses[i - 1]);
+  const count = await jobs(page).count();
+  const expected = ['walk', 'arrive', 'show'];
+  for (let i = 1; i < count; i++) expected.push('fall', 'land', 'show');
+  expect(runs).toEqual(expected);
+
+  // Starts walking at the top, to the right of the first logo; ends presenting on the last.
+  expect(states[0].pose).toBe('walk');
+  expect(states[0].cx).toBeGreaterThan(states[0].logos[0].cx + 40);
+  const end = states.at(-1);
+  expect(end.pose).toBe('show');
+  const lastLogo = end.logos.at(-1);
+  expect(Math.abs(end.cx - lastLogo.cx)).toBeLessThan(4);
+  expect(Math.abs(end.feet - lastLogo.top)).toBeLessThan(6); // feet on the logo's top edge
+
+  // It only ever moves left while walking and down while falling, never backwards.
+  for (let i = 1; i < states.length; i++) {
+    expect(states[i].feet).toBeGreaterThanOrEqual(states[i - 1].feet - 1);
+    expect(states[i].cx).toBeLessThanOrEqual(states[i - 1].cx + 1);
+  }
+  // Presenting on each logo it has reached, standing on top of it.
+  states
+    .filter((s) => s.pose === 'show')
+    .forEach((s) => {
+      const nearest = s.logos.reduce((a, b) => (Math.abs(b.top - s.feet) < Math.abs(a.top - s.feet) ? b : a));
+      expect(Math.abs(s.feet - nearest.top)).toBeLessThan(6);
+      expect(Math.abs(s.cx - nearest.cx)).toBeLessThan(4);
+    });
+
+  // Every frame it used loaded fine (trackPageErrors flags any 404).
+  expect(new Set(states.map((s) => s.src)).size).toBeGreaterThan(8);
+  expect(errors).toEqual([]);
+});
+
+test('stick figure turns white in dark mode so it stays visible', async ({ page }) => {
+  await page.goto('/career.html');
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  const filter = await figure(page).evaluate((el) => getComputedStyle(el).filter);
+  expect(filter).toContain('invert');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the figure never causes sideways scroll and still lands on the last logo', async ({ page }) => {
+    await page.goto('/career.html');
+    const states = await sweep(page, 60);
+    for (const s of states) {
+      expect(s).not.toBeNull();
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+    ).toBe(true);
+    const end = states.at(-1);
+    expect(end.pose).toBe('show');
+    expect(Math.abs(end.feet - end.logos.at(-1).top)).toBeLessThan(6);
   });
 });

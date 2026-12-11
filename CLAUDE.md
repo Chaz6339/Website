@@ -30,10 +30,16 @@ global `~/.claude/CLAUDE.md`.
   file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
   `chrome.js`, and add its link to every page's `<noscript>` nav, and add it to `PAGES` in
   `tests/nav.spec.js` (and `PATHS` in `tests/theme.spec.js`).
-- Career page enhancement: `career.js` (deferred, after `vendor/gsap/gsap.min.js` +
-  `ScrollTrigger.min.js`) adds a scroll-drawn line and job reveal only when JS runs and
-  `prefers-reduced-motion` is not `reduce`; otherwise the static `ol.timeline` shows
-  unchanged.
+- Career page: each job `li` has a `.job-mark` (round logo `img[data-job-logo]` from `career-logos/` plus a
+  static standing figure `img[data-job-figure]`) beside its text. `career.js` (deferred, after
+  `vendor/gsap/gsap.min.js` + `ScrollTrigger.min.js`) runs only when JS is on and
+  `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
+  figure (`[data-testid=career-figure]`, `data-pose`) is a frame sequence from `career-frames/`
+  scrubbed by the whole page's scroll: walk in from the right, arrive, show, then fall/land/show per
+  later job. `WEIGHTS` in `career.js` split the scroll between stages; the line draws down to the figure's
+  feet; each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
+  Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
+  move/delete). Logos map: Bucknell B, AiD, red-dotted i (alt text is descriptive; job copy is still placeholder).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's
   `<video class="scene-video">` into a fixed `z-index:-1` background scrubbed by scroll, Apple
   style: `video.currentTime` eases toward scroll progress x duration (never played; scroll up =

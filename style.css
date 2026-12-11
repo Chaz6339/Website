@@ -15,9 +15,65 @@ body {
   font-weight: 300;
 }
 
-/* Career timeline, enhanced state only (added by career.js when motion is
-   allowed). Placeholder: room to scroll between jobs and a gutter for the
-   drawn line. Without JS or with reduced motion none of this applies. */
+/* Career timeline. Static layout (no JS / reduced motion): each job is a round
+   logo badge with a standing figure on top, and the text beside it. */
+:root {
+  --badge: 96px;
+  --fig: 12rem; /* figure height; its feet sit at 97% of it (see career.js FEET) */
+}
+@media (max-width: 30rem) {
+  :root {
+    --badge: 72px;
+    --fig: 9rem;
+  }
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline-item {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.job-mark {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--badge);
+}
+.job-figure,
+.career-figure {
+  display: block;
+  height: var(--fig);
+  width: auto;
+  aspect-ratio: 312 / 385;
+  max-width: none;
+}
+.job-figure {
+  margin-bottom: calc(var(--fig) * -0.03); /* feet touch the logo */
+}
+.job-logo {
+  position: relative; /* paints above the drawn line */
+  display: block;
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px currentColor;
+}
+/* The figure is black line art: white in dark mode. */
+html[data-theme='dark'] .job-figure,
+html[data-theme='dark'] .career-figure {
+  filter: invert(1);
+}
+
+/* Enhanced state (career.js adds .is-scroll-drawn when motion is allowed): one
+   animated figure replaces the per-job poses, with room above the first logo
+   for it, scroll room between jobs, and below the last. */
 .timeline-scroll {
   position: relative;
 }
@@ -27,8 +83,22 @@ body {
   left: 0;
   overflow: visible;
 }
+.timeline-scroll.is-scroll-drawn {
+  padding-top: var(--fig);
+  padding-bottom: 40vh;
+}
+.timeline-scroll.is-scroll-drawn .job-figure {
+  display: none;
+}
 .timeline-scroll.is-scroll-drawn .timeline-item:not(:last-child) {
-  margin-bottom: 50vh;
+  margin-bottom: 100vh;
+}
+.career-figure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* Palette, carried over from the reference site and extended with a violet. */
