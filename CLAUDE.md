@@ -36,8 +36,9 @@ global `~/.claude/CLAUDE.md`.
   `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
   figure (`[data-testid=career-figure]`, `data-pose`) is a frame sequence from `career-frames/`
   scrubbed by the whole page's scroll: walk in from the right, arrive, show, then fall/land/show per
-  later job. `WEIGHTS` in `career.js` split the scroll between stages; the line draws down to the figure's
-  feet; each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
+  later job. `WEIGHTS` in `career.js` split the scroll between stages; there is no drawn line; the figure never
+  leaves the screen (it hangs just under the header when its logo has scrolled away, capped at the next
+  logo; `figureAt` floor); each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
   Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
   move/delete). Logos map: Bucknell B, AiD, red-dotted i (alt text is descriptive; job copy is still placeholder).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's

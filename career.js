@@ -1,14 +1,14 @@
 // Career page enhancement: a stick figure walks in to the first job's logo, presents
-// it, then falls down a scroll-drawn line onto the next logo (and the next), presenting
-// each. The figure is a frame sequence scrubbed by scroll (never played), the line draws
-// itself down to the figure's feet, and each job fades in as the figure reaches it.
+// it, then falls onto the next logo (and the next), presenting each. The figure is a
+// frame sequence scrubbed by scroll (never played), and each job fades in as the figure
+// reaches it. While it waits to fall and while it falls it stays on screen (it hangs just
+// under the header) so the page never goes blank between jobs.
 // Pure progressive enhancement over the static <ol class="timeline">: with no JS, or
 // with prefers-reduced-motion: reduce, nothing here runs and the static timeline shows
 // unchanged (a standing figure on each logo). Jobs are only ever faded with opacity
 // (never display/visibility), so they stay in the accessibility tree.
 // Requires vendor/gsap/gsap.min.js and ScrollTrigger.min.js loaded first.
 (function () {
-  var SVG_NS = 'http://www.w3.org/2000/svg';
   var FRAME_DIR = 'career-frames/';
   // The figure's feet sit this far down its frame (matches --fig in style.css).
   var FEET = 0.97;
@@ -44,23 +44,11 @@
     return FRAME_DIR + pose + '-' + (n < 10 ? '0' : '') + n + '.png';
   }
 
-  // <svg> can't live inside the <ol>, so wrap the list and add the line and the
-  // figure as decorative siblings.
+  // Wrap the list so the decorative figure can sit beside it, not inside the <ol>.
   var wrap = document.createElement('div');
   wrap.className = 'timeline-scroll';
   list.parentNode.insertBefore(wrap, list);
   wrap.appendChild(list);
-
-  var svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.setAttribute('data-testid', 'timeline-line');
-  var path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2');
-  svg.appendChild(path);
-  wrap.insertBefore(svg, list);
 
   var figure = document.createElement('img');
   figure.className = 'career-figure';
@@ -101,15 +89,13 @@
   })();
 
   // Geometry in the wrapper's coordinates, recomputed on every ScrollTrigger refresh.
-  var nodeY = []; // each logo's centre y
   var feetY = []; // y of the top of each logo, where the figure stands
-  var lineX = 0;
+  var logoX = 0; // x of the logos' centre, where the figure stands
   var startX = 0;
-  var radius = 0;
+  var wrapTop = 0; // wrapper's top in page coordinates
+  var headerH = 0;
   var figW = 0;
   var figH = 0;
-  var tipTop = 0; // line top (first node) and length
-  var length = 0;
   var revealU = [];
   var revealed = items.map(function () {
     return null;
@@ -121,22 +107,18 @@
 
   function layout() {
     var box = wrap.getBoundingClientRect();
-    nodeY = items.map(function (li) {
-      var r = logoOf(li).getBoundingClientRect();
-      return r.top + r.height / 2 - box.top;
+    wrapTop = box.top + window.pageYOffset;
+    feetY = items.map(function (li) {
+      return logoOf(li).getBoundingClientRect().top - box.top;
     });
     var first = logoOf(items[0]).getBoundingClientRect();
-    radius = first.height / 2;
-    lineX = first.left + first.width / 2 - box.left;
-    feetY = nodeY.map(function (y) {
-      return y - radius;
-    });
+    logoX = first.left + first.width / 2 - box.left;
+    var header = document.querySelector('body > header');
+    headerH = header ? header.offsetHeight : 0;
     figW = figure.offsetWidth;
     figH = figure.offsetHeight;
     // Walks in from the right edge, fully on screen so the page never scrolls sideways.
-    startX = Math.max(lineX, box.width - figW / 2);
-    tipTop = nodeY[0];
-    length = nodeY[nodeY.length - 1] - tipTop;
+    startX = Math.max(logoX, box.width - figW / 2);
     // A job appears as the figure starts to land on it (the first is there from the start).
     revealU = items.map(function (li, i) {
       if (i === 0) return 0;
@@ -144,10 +126,6 @@
         return s.pose === 'land' && s.node === i;
       })[0].from;
     });
-    svg.setAttribute('width', String(lineX * 2));
-    svg.setAttribute('height', String(wrap.offsetHeight));
-    path.setAttribute('d', 'M' + lineX + ' ' + tipTop + ' V' + nodeY[nodeY.length - 1]);
-    gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
   }
 
   function lerp(a, b, t) {
@@ -159,8 +137,10 @@
     return f[Math.min(f.length - 1, Math.floor(t * f.length))];
   }
 
-  // Where the figure is, and which frame, at scroll fraction u.
-  function figureAt(u) {
+  // Where the figure is, and which frame, at scroll fraction u. `floor` is the lowest
+  // the figure's feet may be (page coordinates): just far enough down that the whole
+  // figure is on screen under the header.
+  function figureAt(u, floor) {
     var s = plan[plan.length - 1];
     for (var i = 0; i < plan.length; i++) {
       if (u < plan[i].to) {
@@ -169,8 +149,8 @@
       }
     }
     var t = Math.max(0, Math.min(1, (u - s.from) / (s.to - s.from)));
-    var midX = lerp(lineX, startX, ARRIVE_LEFT);
-    var x = lineX;
+    var midX = lerp(logoX, startX, ARRIVE_LEFT);
+    var x = logoX;
     var feet = feetY[s.node];
     var n;
     if (s.pose === 'walk') {
@@ -178,7 +158,7 @@
       var steps = Math.floor((startX - x) / (figH * WALK_STRIDE));
       n = FRAMES.walk[steps % FRAMES.walk.length];
     } else if (s.pose === 'arrive') {
-      x = lerp(midX, lineX, t);
+      x = lerp(midX, logoX, t);
       n = pick('arrive', t);
     } else if (s.pose === 'fall') {
       feet = lerp(feetY[s.node - 1], feetY[s.node], t * t); // gravity: speeds up
@@ -187,18 +167,20 @@
     } else {
       n = pick(s.pose, t);
     }
+    // Never leave the screen: if the logo it stands on (or falls from) has scrolled
+    // up under the header, hang just below the header instead. It never goes past the
+    // logo it is heading for.
+    var cap = feetY[s.pose === 'fall' ? s.node : Math.min(s.node + 1, items.length - 1)];
+    feet = Math.min(cap, Math.max(feet, floor));
     return { pose: s.pose, src: frameUrl(s.pose, n), x: x, feet: feet };
   }
 
   function render(u) {
-    var f = figureAt(u);
+    var floor = window.pageYOffset - wrapTop + headerH + figH * FEET;
+    var f = figureAt(u, floor);
     if (figure.getAttribute('data-pose') !== f.pose) figure.setAttribute('data-pose', f.pose);
     if (figure.getAttribute('src') !== f.src) figure.setAttribute('src', f.src);
     gsap.set(figure, { x: f.x - figW / 2, y: f.feet - figH * FEET });
-    // The line is drawn down to the figure's feet plus the logo's radius, so it
-    // runs into the logo it stands on.
-    var drawn = Math.max(0, Math.min(length, f.feet + radius - tipTop));
-    gsap.set(path, { strokeDashoffset: length - drawn });
     items.forEach(function (li, i) {
       var show = u >= revealU[i] - 1e-6;
       if (show === revealed[i]) return;

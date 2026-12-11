@@ -57,7 +57,6 @@ body {
   margin-bottom: calc(var(--fig) * -0.03); /* feet touch the logo */
 }
 .job-logo {
-  position: relative; /* paints above the drawn line */
   display: block;
   width: var(--badge);
   height: var(--badge);
@@ -77,15 +76,9 @@ html[data-theme='dark'] .career-figure {
 .timeline-scroll {
   position: relative;
 }
-.timeline-scroll > svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-}
 .timeline-scroll.is-scroll-drawn {
   padding-top: var(--fig);
-  padding-bottom: 40vh;
+  padding-bottom: 20vh;
 }
 .timeline-scroll.is-scroll-drawn .job-figure {
   display: none;

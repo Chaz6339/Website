@@ -97,15 +97,7 @@ test.describe('with JavaScript disabled', () => {
   });
 });
 
-// --- Scroll-drawn path (progressive enhancement) ---------------------------
-
-const line = (page) => page.getByTestId('timeline-line');
-const linePath = (page) => line(page).locator('path');
-
-/** Current stroke-dashoffset of the drawn line, in px. */
-async function dashOffset(page) {
-  return linePath(page).evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
-}
+// --- Scroll-driven reveal (progressive enhancement) -------------------------
 
 /** Per-job computed opacity, oldest to newest. */
 async function jobOpacities(page) {
@@ -124,9 +116,9 @@ async function scrollToFraction(page, fraction) {
   }, fraction);
 }
 
-/** The static timeline: every job fully shown, no drawn line. */
+/** The static timeline: every job fully shown, no animated figure. */
 async function expectStaticTimeline(page) {
-  await expect(line(page)).toHaveCount(0);
+  await expect(figure(page)).toHaveCount(0);
   const opacities = await jobOpacities(page);
   expect(opacities.length).toBeGreaterThanOrEqual(3);
   expect(opacities.every((o) => o === 1), opacities.join(', ')).toBe(true);
@@ -147,10 +139,7 @@ async function expectStaticFigures(page) {
   }
 }
 
-test('scrolling draws the path and reveals jobs progressively, ending on the current job', async ({
-  page,
-  baseURL,
-}) => {
+test('scrolling reveals jobs progressively, ending on the current job', async ({ page, baseURL }) => {
   const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
   const origin = new URL(/** @type {string} */ (baseURL)).origin;
   const external = [];
@@ -161,15 +150,12 @@ test('scrolling draws the path and reveals jobs progressively, ending on the cur
 
   await page.goto('/career.html');
 
-  // The line is decorative: hidden from assistive tech, and not inside the <ol>.
-  await expect(line(page)).toHaveAttribute('aria-hidden', 'true');
-  await expect(timeline(page).locator('svg')).toHaveCount(0);
+  // There is no drawn line any more.
+  await expect(page.getByTestId('timeline-line')).toHaveCount(0);
 
   const count = await jobs(page).count();
-  const start = await dashOffset(page);
-  expect(start).toBeGreaterThan(0);
 
-  // At the top only the first job is shown; the rest wait for the line.
+  // At the top only the first job is shown; the rest wait for the figure.
   await expect.poll(() => revealedCount(page)).toBe(1);
   expect((await jobOpacities(page)).at(-1)).toBeLessThan(1);
 
@@ -177,16 +163,13 @@ test('scrolling draws the path and reveals jobs progressively, ending on the cur
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(count);
   await expect(page.getByRole('heading', { name: 'Senior Placeholder' })).toBeAttached();
 
-  // Scrolling partway draws more of the line.
+  // Scrolling partway reveals more.
   await scrollToFraction(page, 0.5);
-  await expect.poll(() => dashOffset(page)).toBeLessThan(start);
-  const mid = await dashOffset(page);
+  await expect.poll(() => revealedCount(page)).toBeGreaterThanOrEqual(2);
   const midRevealed = await revealedCount(page);
-  expect(midRevealed).toBeGreaterThanOrEqual(1);
 
-  // Scrolling to the end draws it fully and reveals every job, last = current.
+  // Scrolling to the end reveals every job, last = current.
   await scrollToFraction(page, 1);
-  await expect.poll(() => dashOffset(page)).toBeLessThan(Math.min(mid, 1));
   await expect.poll(() => revealedCount(page)).toBe(count);
   expect(count).toBeGreaterThan(midRevealed);
   await expect(jobs(page).last()).toHaveAttribute('aria-current', 'true');
@@ -232,6 +215,9 @@ async function figureState(page) {
       src: fig.getAttribute('src'),
       cx: r.left + r.width / 2 + scrollX,
       feet: r.top + r.height * 0.97 + scrollY, // feet sit at ~97% of the frame
+      top: r.top, // viewport coordinates
+      bottom: r.bottom,
+      vh: window.innerHeight,
       logos,
     };
   });
@@ -284,14 +270,22 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
     expect(states[i].feet).toBeGreaterThanOrEqual(states[i - 1].feet - 1);
     expect(states[i].cx).toBeLessThanOrEqual(states[i - 1].cx + 1);
   }
-  // Presenting on each logo it has reached, standing on top of it.
+  // Presenting on each logo it has reached, standing on top of it, unless that logo has
+  // scrolled out of view: then the figure hangs at the top of the screen, waiting to fall.
   states
     .filter((s) => s.pose === 'show')
     .forEach((s) => {
       const nearest = s.logos.reduce((a, b) => (Math.abs(b.top - s.feet) < Math.abs(a.top - s.feet) ? b : a));
-      expect(Math.abs(s.feet - nearest.top)).toBeLessThan(6);
+      const hanging = s.feet - nearest.top >= 6 && s.top <= 100; // pinned under the header
+      if (!hanging) expect(Math.abs(s.feet - nearest.top)).toBeLessThan(6);
       expect(Math.abs(s.cx - nearest.cx)).toBeLessThan(4);
     });
+
+  // The figure never leaves the screen: no blank page between jobs.
+  states.forEach((s) => {
+    expect(s.top, `${s.pose} top`).toBeGreaterThanOrEqual(0);
+    expect(s.bottom, `${s.pose} bottom`).toBeLessThanOrEqual(s.vh);
+  });
 
   // Every frame it used loaded fine (trackPageErrors flags any 404).
   expect(new Set(states.map((s) => s.src)).size).toBeGreaterThan(8);
