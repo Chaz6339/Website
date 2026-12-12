@@ -30,7 +30,7 @@ global `~/.claude/CLAUDE.md`.
   file (copy a stub page's `<head>` and `<noscript>` nav), add it to `NAV_LINKS` in
   `chrome.js`, and add its link to every page's `<noscript>` nav, and add it to `PAGES` in
   `tests/nav.spec.js` (and `PATHS` in `tests/theme.spec.js`).
-- Career page: each job `li` has a `.job-mark` (round logo `img[data-job-logo]` from `career-logos/` plus a
+- Career page: an Education row (`[data-testid=education]`, Bucknell, with its own doodle) sits above the timeline and is not part of the figure's story. Below it, each job `li` has a `.job-mark` (round logo `img[data-job-logo]` from `career-logos/` plus a
   static standing figure `img[data-job-figure]`) beside its text. Jobs run oldest to newest by start date. A later role at the same company is its own `li[data-continues]` (no figure): a line joins it to the role above, and the enhanced figure slides down it (`slide` stage, reuses `fall-01`). `career.js` (deferred, after
   `vendor/gsap/gsap.min.js` + `ScrollTrigger.min.js`) runs only when JS is on and
   `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
@@ -42,7 +42,7 @@ global `~/.claude/CLAUDE.md`.
   page's own scroll so the footer sits close under the last job (bottom padding only if hops would drop below `MIN_PACE`). No drawn line between companies;
   each job is pencilled in faintly (`PENCIL` opacity) and inks in (`.is-reached`) as the figure starts landing. Each `li` also has an inline hand-drawn background doodle (`svg[data-job-doodle]`, every `<path>` needs `pathLength="1"` so it can draw itself on reveal; `.accent` = coral), shown from 60rem up in the margin across from the job; static and already drawn without JS.
   Logos are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
-  move/delete). Logo sources and names are listed in the tool (`bucknell.png`/`aid.png` are unused leftovers).
+  move/delete). Logo sources and names are listed in the tool (`aid.png` is an unused leftover).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's
   `<video class="scene-video">` into a fixed `z-index:-1` background scrubbed by scroll, Apple
   style: `video.currentTime` eases toward scroll progress x duration (never played; scroll up =

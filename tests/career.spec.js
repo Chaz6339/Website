@@ -211,7 +211,7 @@ test('scrolling reveals jobs progressively, ending on the current job', async ({
   expect((await jobOpacities(page)).at(-1)).toBeLessThan(1);
 
   // Hidden jobs are still semantic HTML in the accessibility tree.
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(count);
+  await expect(timeline(page).getByRole('heading', { level: 2 })).toHaveCount(count);
   await expect(page.getByRole('heading', { name: 'Fall DevOps Engineering Intern' })).toBeAttached();
 
   // Scrolling partway (past the walk-in and the first hop) reveals more, but not all.
@@ -542,5 +542,38 @@ for (const [width, height] of [[1440, 850], [1440, 700], [390, 844]]) {
     const last = await jobs(page).last().boundingBox();
     const footer = await page.locator('footer').boundingBox();
     expect(footer.y - (last.y + last.height)).toBeLessThan(160);
+  });
+}
+
+// --- Education, above the story ---------------------------------------------
+
+for (const [width, height] of [[1440, 850], [960, 800], [390, 844]]) {
+  test(`education sits between the title and the first job at ${width}px`, async ({ page, baseURL }) => {
+    const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
+    await page.setViewportSize({ width, height });
+    await page.goto('/career.html');
+
+    const school = page.getByTestId('education');
+    await expect(school.getByRole('heading', { level: 2 })).toHaveText(
+      'Bachelor of Science, Computer Science and Engineering'
+    );
+    await expect(school).toContainText('Bucknell University');
+    expect(await school.locator('time').evaluateAll((els) => els.map((el) => el.getAttribute('datetime')))).toEqual([
+      '2023',
+      '2027',
+    ]);
+    const logo = school.locator('img');
+    await expect(logo).toHaveAttribute('src', 'career-logos/bucknell.png');
+    expect(await logo.evaluate((img) => /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
+
+    const title = await page.getByTestId('career-title').boundingBox();
+    const box = await school.boundingBox();
+    const walker = await figure(page).boundingBox();
+    const first = await jobs(page).first().boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(title.y + title.height);
+    expect(box.y + box.height).toBeLessThan(first.y);
+    // The figure walks in underneath it, not across it.
+    expect(walker.y + walker.height * 0.06).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(errors).toEqual([]);
   });
 }

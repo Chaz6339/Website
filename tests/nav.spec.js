@@ -185,3 +185,19 @@ test.describe('with JavaScript disabled', () => {
     });
   }
 });
+
+for (const width of [390, 320]) {
+  test(`every header link is fully on screen at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/about.html');
+    const links = page.locator('body > header a');
+    await expect(links).toHaveCount(5);
+    const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    // One row: nothing wraps under the header.
+    expect(new Set(boxes.slice(1).map((b) => Math.round(b.top))).size).toBe(1);
+  });
+}

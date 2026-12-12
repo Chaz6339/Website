@@ -59,7 +59,7 @@ body {
 h1[data-testid='career-title'],
 h1[data-testid='contact-title'] {
   max-width: 46rem;
-  margin: 2rem auto 0;
+  margin: 0 auto 0.75rem;
   font-size: 3rem;
   font-weight: 300;
 }
@@ -72,6 +72,24 @@ h1[data-testid='contact-title']::after {
   background: var(--coral);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 12'%3E%3Cpath d='M3 8C24 2 38 11 60 6S100 3 114 7s20-1 27-3' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 12'%3E%3Cpath d='M3 8C24 2 38 11 60 6S100 3 114 7s20-1 27-3' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / contain no-repeat;
+}
+
+/* Education: a job-like row under the title, above the figure's walk-in. */
+.education {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.education article {
+  max-width: 27rem; /* leaves the margin to its doodle */
+}
+.education .job-doodle path {
+  stroke-dasharray: 1 1;
+  animation: ink 1.2s 0.3s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .education .job-doodle path {
+    animation: none;
+  }
 }
 
 /* Background doodles: ink sketches of each job's world, in the margin across from
@@ -163,7 +181,7 @@ h1[data-testid='contact-title']::after {
   --step: calc(var(--fig) + 2.5rem); /* from one logo's top to the next: close, figure fits between */
   max-width: 46rem;
   margin-inline: auto;
-  padding-top: calc(var(--fig) + 10vh); /* room for the figure; its walk-in scrolls through this */
+  padding-top: calc(var(--fig) + 0.5rem); /* room for the figure; it walks in under Education */
 }
 .timeline-scroll.is-scroll-drawn .timeline-item.is-right {
   flex-direction: row-reverse;
@@ -860,4 +878,17 @@ html[data-theme='dark'] .postcard {
   width: min(100%, 24rem);
   height: auto;
   margin: 0 auto;
+}
+
+/* Phones: tighten the header so all four links fit beside the brand. */
+@media (max-width: 30rem) {
+  body > header {
+    padding: 0 0.75rem;
+  }
+  body > header nav ul {
+    gap: 0;
+  }
+  body > header nav li {
+    padding: 8px 5px;
+  }
 }

@@ -26,6 +26,27 @@
     </noscript>
     <main>
       <h1 data-testid="career-title">Career</h1>
+      <!-- Education sits outside the timeline: the figure's story is the jobs. -->
+      <section class="education timeline-item" aria-label="Education" data-testid="education">
+        <div class="job-mark">
+          <img class="job-logo" src="career-logos/bucknell.png" alt="Bucknell University logo" width="200" height="200" />
+        </div>
+        <article>
+          <header>
+            <h2>Bachelor of Science, Computer Science and Engineering</h2>
+            <p>Bucknell University</p>
+          </header>
+          <p><time datetime="2023">2023</time> – <time datetime="2027">2027</time></p>
+        </article>
+        <!-- Doodle: graduation cap on books. -->
+        <svg class="job-doodle" viewBox="0 0 200 150" aria-hidden="true" focusable="false">
+            <path pathLength="1" d="M30 58C52 48 80 36 101 28C122 36 148 48 172 58C150 68 124 80 101 88C78 80 52 68 31 59" />
+            <path pathLength="1" d="M62 74C63 88 61 100 64 108C82 124 120 124 138 108C140 98 139 86 139 74" />
+            <path pathLength="1" d="M52 132C84 130 120 133 150 131M50 145C86 147 118 143 152 145" />
+            <path class="accent" pathLength="1" d="M101 57C124 58 152 60 154 66C155 78 154 90 154 98" />
+            <path class="accent" pathLength="1" d="M154 98L148 114M154 98L155 116M154 98L161 113" />
+        </svg>
+      </section>
       <!-- Oldest to newest by start date. `data-continues` = a later role at the same company as the
            one above: a line joins them and career.js slides the figure down it. The standing figure
            is the static pose; career.js swaps it for the animated one. -->
