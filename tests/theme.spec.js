@@ -232,7 +232,7 @@ test.describe('with JavaScript disabled', () => {
 test.describe('home page entrance', () => {
   test('the hero fades in piece by piece', async ({ page }) => {
     await page.goto('/');
-    for (const sel of ['h1[data-testid="name"]', '.role-line', '.about']) {
+    for (const sel of ['h1[data-testid="name"]', '.role-line']) {
       const name = await page.locator(sel).evaluate((el) => getComputedStyle(el).animationName);
       expect(name, sel).not.toBe('none');
     }
@@ -248,7 +248,7 @@ test.describe('home page entrance', () => {
 
     test('everything is simply there', async ({ page }) => {
       await page.goto('/');
-      for (const sel of ['h1[data-testid="name"]', '.role-line', '.about']) {
+      for (const sel of ['h1[data-testid="name"]', '.role-line']) {
         const el = page.locator(sel);
         expect(await el.evaluate((e) => getComputedStyle(e).animationName), sel).toBe('none');
         await expect(el).toHaveCSS('opacity', '1');

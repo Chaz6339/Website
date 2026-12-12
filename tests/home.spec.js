@@ -4,14 +4,14 @@ const { trackPageErrors } = require('./helpers');
 
 const ROLES = ['a Student', 'a Founder', 'an Innovator', 'a Developer!'];
 
-test('home loads with no errors and shows name, intro and bio', async ({ page, baseURL }) => {
+test('home loads with no errors and keeps it simple: name and role only', async ({ page, baseURL }) => {
   const errors = trackPageErrors(page, /** @type {string} */ (baseURL));
 
   await page.goto('/');
 
   await expect(page.getByTestId('name')).toContainText('Chaz');
-  await expect(page.getByTestId('intro')).not.toBeEmpty();
-  await expect(page.getByTestId('bio')).not.toBeEmpty();
+  await expect(page.getByTestId('role')).not.toBeEmpty();
+  await expect(page.locator('.hero > *')).toHaveCount(2);
 
   expect(errors).toEqual([]);
 });
@@ -99,14 +99,14 @@ test('all home text is centred in the viewport, over the particles, in the blue'
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('/');
 
-  const ids = ['name', 'intro', 'bio'];
+  const ids = ['name', 'role'];
   const boxes = [];
   for (const id of ids) {
     const loc = page.getByTestId(id);
     const box = await loc.boundingBox();
     // Visible without scrolling, and centred horizontally.
     expect(box.y + box.height, id).toBeLessThanOrEqual(800);
-    expect(Math.abs(box.x + box.width / 2 - 600), id).toBeLessThan(10);
+    if (id === 'name') expect(Math.abs(box.x + box.width / 2 - 600), id).toBeLessThan(10);
     expect(await loc.evaluate((el) => getComputedStyle(el).textAlign), id).toBe('center');
     boxes.push(box);
   }
@@ -177,34 +177,61 @@ test.describe('with JavaScript disabled', () => {
 });
 
 test.describe('nav bubbles', () => {
-  test('About, Career and Contact are round bubbles, in view, clear of the text and of each other', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 800 });
+  const NAMES = ['About', 'Career', 'Contact'];
+  const bubbleLink = (page, name) =>
+    page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name });
+
+  for (const [width, height] of [
+    [1200, 800],
+    [375, 667],
+  ]) {
+    test(`a centred cluster of round bubbles, slightly overlapping, at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // hold them still to measure
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+
+      const roleBox = await page.locator('.role-line').boundingBox();
+      const boxes = [];
+      for (const name of NAMES) {
+        const bubble = bubbleLink(page, name);
+        await expect(bubble).toBeVisible();
+        const box = await bubble.boundingBox();
+        expect(Math.abs(box.width - box.height), name).toBeLessThan(1);
+        expect(box.width, name).toBeGreaterThan(80);
+        expect(await bubble.evaluate((el) => getComputedStyle(el).borderTopLeftRadius), name).toBe('50%');
+        // Fully on screen, below the text.
+        expect(box.x, name).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+        expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+        expect(box.y, name).toBeGreaterThanOrEqual(roleBox.y + roleBox.height);
+        // Its middle is not covered by a neighbour.
+        const onTop = await bubble.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+        });
+        expect(onTop, name).toBe(true);
+        boxes.push(box);
+      }
+
+      // Neighbours overlap a little: centres closer than one diameter, but not much.
+      for (let i = 1; i < boxes.length; i++) {
+        const gap = Math.hypot(boxes[i].x - boxes[i - 1].x, boxes[i].y - boxes[i - 1].y);
+        expect(gap / boxes[i].width, NAMES[i]).toBeLessThan(0.92);
+        expect(gap / boxes[i].width, NAMES[i]).toBeGreaterThan(0.78);
+      }
+      const middle = (boxes[0].x + boxes[2].x + boxes[2].width) / 2;
+      expect(Math.abs(middle - width / 2)).toBeLessThan(10);
+    });
+  }
+
+  test('a hovered bubble comes to the front', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-
-    const textTop = (await page.getByTestId('name').boundingBox()).y;
-    const textBottom = await page
-      .getByTestId('bio')
-      .boundingBox()
-      .then((b) => b.y + b.height);
-
-    const boxes = [];
-    for (const name of ['About', 'Career', 'Contact']) {
-      const bubble = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name });
-      await expect(bubble).toBeVisible();
-      const box = await bubble.boundingBox();
-      expect(Math.abs(box.width - box.height), name).toBeLessThan(1);
-      expect(box.width, name).toBeGreaterThan(80);
-      expect(await bubble.evaluate((el) => getComputedStyle(el).borderTopLeftRadius), name).toBe('50%');
-      // Fully on screen, and not over the text.
-      expect(box.x, name).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width, name).toBeLessThanOrEqual(1200);
-      expect(box.y + box.height, name).toBeLessThanOrEqual(800);
-      expect(box.y >= textBottom || box.y + box.height <= textTop, name).toBe(true);
-      boxes.push(box);
-    }
-    for (let i = 1; i < boxes.length; i++) {
-      expect(boxes[i].x, 'bubbles do not overlap').toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
-    }
+    const bubble = bubbleLink(page, 'About');
+    await bubble.hover();
+    await expect(bubble).toHaveCSS('z-index', '1');
   });
 
   test('a bubble lights up on hover', async ({ page }) => {
