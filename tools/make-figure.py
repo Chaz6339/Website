@@ -154,10 +154,11 @@ def join(*layers):
     return halo, ink
 
 
-def fishing():
-    """Fly fishing, shin deep: the rod sweeps the line back and forth, a fish jumps."""
+def fishing(catch=True):
+    """Fly fishing, shin deep: the rod sweeps the line back and forth, a fish jumps
+    (or, without a `catch`, nothing does: the not-found page)."""
     pose = show(0)
-    pose.update(mouth="smile", tilt=-4)
+    pose.update(mouth="smile" if catch else "oh", tilt=-4)
     pose["arms"] = [((196, 232), 22), ((232, 196), 16)]
     rod = props(
         ("M214 232Q262 150 318 62", INK, 7, "cast"),
@@ -178,7 +179,9 @@ def fishing():
         "@keyframes leap{0%,55%,100%{transform:translateY(46px);opacity:0}65%{opacity:1}"
         "75%{transform:translateY(-44px) rotate(-8deg);opacity:1}88%{opacity:1}}"
     )
-    return document(500, 400, *join((paint(body(pose)), None), (rod, None), (water, None), (fish, None)), style=style)
+    layers = [paint(body(pose)), rod, water] + ([fish] if catch else [])
+    # Headroom above him for the line at the top of the cast.
+    return document(500, 470, *join(*((layer, "translate(0 70)") for layer in layers)), style=style)
 
 
 def meeting():
@@ -203,6 +206,12 @@ def meeting():
     # The other person is mirrored, so the two hands meet in the middle.
     # Headroom above the two of them for the speech bubble.
     return document(500, 480, *join((other, "translate(524 80) scale(-1 1)"), (me, "translate(0 80)"), (hello, None)), style=style)
+
+
+def icon():
+    """The tab icon: just his head. Rasterised to icon.png (screenshot it at 180x180)."""
+    head = [part for part in body(show(0)) if part[0] in ("head", "hair", "face")]
+    return document(146, 146, *join((paint(head), "translate(-94 -28)")))
 
 
 def peek():
@@ -321,7 +330,7 @@ def frames():
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    scenes = {"fishing": fishing(), "meeting": meeting(), "peek": peek()}
+    scenes = {"fishing": fishing(), "nothing": fishing(catch=False), "meeting": meeting(), "peek": peek(), "icon": icon()}
     for folder, drawings in (("career-frames", frames()), ("figure-art", scenes)):
         dest = root / folder
         dest.mkdir(exist_ok=True)

@@ -844,3 +844,20 @@ html[data-theme='dark'] .postcard {
   width: clamp(4rem, 11vw, 9rem);
   height: auto;
 }
+
+/* 404.html */
+.not-found {
+  text-align: center;
+}
+.not-found h1 {
+  font-weight: 300;
+}
+.not-found a {
+  color: var(--blue);
+}
+.not-found img {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  margin: 0 auto;
+}

@@ -88,8 +88,9 @@ global `~/.claude/CLAUDE.md`.
 - Third-party JS and fonts are vendored, pinned and unmodified under `vendor/<lib>/` with a
   `LICENSE.md` (version, npm integrity, license notice). No CDN and no runtime npm
   dependency.
-- Every page has `<link rel="icon" href="data:,">` so browsers don't request a
-  missing `/favicon.ico` (replace once there's a real icon).
+- Every page links `figure-art/icon.png` (his head; rasterised from `icon.svg`) and is
+  titled with just its nav name. `404.html` (served by Vercel for any missing path, hence
+  its `<base href="/">`) is not in the nav. The footer's year is computed.
 - Dev-only tooling (not deployed): `package.json` with `@playwright/test` as a
   devDependency, `playwright.config.js`, and E2E specs in `tests/`. `.vercelignore`
   keeps these (and `node_modules/`) out of the Vercel deployment.

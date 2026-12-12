@@ -55,7 +55,7 @@
   var dark = document.documentElement.dataset.theme === 'dark';
   document.body.insertAdjacentHTML(
     'beforeend',
-    '<footer data-testid="site-footer"><p>Placeholder footer.</p>' +
+    '<footer data-testid="site-footer"><p>© ' + new Date().getFullYear() + ' Charlie Zukauskas</p>' +
       '<button type="button" role="switch" aria-checked="' + dark + '" class="theme-toggle" data-testid="theme-toggle">' +
       '<span class="theme-track" aria-hidden="true"><span class="theme-knob"></span></span>Dark mode</button></footer>'
   );
