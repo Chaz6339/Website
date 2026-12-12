@@ -26,46 +26,85 @@
     </noscript>
     <main>
       <h1 data-testid="career-title">Career</h1>
-      <!-- Placeholder jobs, oldest to newest. The last one is the current job. Logos: Bucknell, AiD, red-dotted i. The standing figure is the static pose; career.js swaps it for the animated one. -->
+      <!-- Oldest to newest by start date. `data-continues` = a later role at the same company as the
+           one above: a line joins them and career.js slides the figure down it. The standing figure
+           is the static pose; career.js swaps it for the animated one. -->
       <ol class="timeline" role="list" data-testid="career-timeline">
         <li class="timeline-item">
           <div class="job-mark">
             <img class="job-figure" data-job-figure src="career-frames/show-06.png" alt="" width="312" height="385" />
-            <img class="job-logo" data-job-logo src="career-logos/bucknell.png" alt="Bucknell University logo" width="200" height="200" />
+            <img class="job-logo" data-job-logo src="career-logos/yendis.png" alt="Crunker.io star and skull logo" width="200" height="200" />
           </div>
           <article>
             <header>
-              <h2 data-job-title>Junior Placeholder</h2>
-              <p data-job-company>Example Company A</p>
+              <h2 data-job-company>Yendis Entertainment LLC - Crunker.io</h2>
+              <p data-job-title>Game Designer</p>
             </header>
-            <p><time datetime="2016-06">Jun 2016</time> – <time datetime="2019-08">Aug 2019</time></p>
+            <p><time datetime="2020-04">Apr 2020</time> – <time datetime="2024-04">Apr 2024</time></p>
           </article>
         </li>
         <li class="timeline-item">
           <div class="job-mark">
             <img class="job-figure" data-job-figure src="career-frames/show-06.png" alt="" width="312" height="385" />
-            <img class="job-logo" data-job-logo src="career-logos/aid.png" alt="AiD logo" width="200" height="200" />
+            <img class="job-logo" data-job-logo src="career-logos/ymca.png" alt="YMCA logo" width="200" height="200" />
           </div>
           <article>
             <header>
-              <h2 data-job-title>Mid-level Placeholder</h2>
-              <p data-job-company>Example Company B</p>
+              <h2 data-job-title>Fitness Concierge</h2>
+              <p data-job-company>YMCA</p>
             </header>
-            <p><time datetime="2019-09">Sep 2019</time> – <time datetime="2023-02">Feb 2023</time></p>
+            <p><time datetime="2023-06">Jun 2023</time> – Present</p>
           </article>
         </li>
-        <li class="timeline-item" aria-current="true">
+        <li class="timeline-item">
           <div class="job-mark">
             <img class="job-figure" data-job-figure src="career-frames/show-06.png" alt="" width="312" height="385" />
-            <img class="job-logo" data-job-logo src="career-logos/i-mark.png" alt="Red-dotted i logo" width="200" height="200" />
+            <img class="job-logo" data-job-logo src="career-logos/lps.png" alt="LAN and PC Services logo" width="200" height="200" />
           </div>
           <article>
             <header>
-              <h2 data-job-title>Senior Placeholder</h2>
-              <p data-job-company>Example Company C</p>
+              <h2 data-job-title>IT Intern</h2>
+              <p data-job-company>LAN and PC Services</p>
             </header>
-            <p><time datetime="2023-03">Mar 2023</time> – Present</p>
-            <p>Current job</p>
+            <p><time datetime="2025-05">May 2025</time> – <time datetime="2026-01">Jan 2026</time></p>
+          </article>
+        </li>
+        <li class="timeline-item">
+          <div class="job-mark">
+            <img class="job-figure" data-job-figure src="career-frames/show-06.png" alt="" width="312" height="385" />
+            <img class="job-logo" data-job-logo src="career-logos/odc.png" alt="Open Discourse Coalition logo" width="200" height="200" />
+          </div>
+          <article>
+            <header>
+              <h2 data-job-title>Student Fellow</h2>
+              <p data-job-company>Open Discourse Coalition</p>
+            </header>
+            <p><time datetime="2025-10">Oct 2025</time> – Present</p>
+          </article>
+        </li>
+        <li class="timeline-item">
+          <div class="job-mark">
+            <img class="job-figure" data-job-figure src="career-frames/show-06.png" alt="" width="312" height="385" />
+            <img class="job-logo" data-job-logo src="career-logos/i-mark.png" alt="iconectiv logo" width="200" height="200" />
+          </div>
+          <article>
+            <header>
+              <h2 data-job-title>Summer DevOps Engineering Intern</h2>
+              <p data-job-company>iconectiv</p>
+            </header>
+            <p><time datetime="2026-05">May 2026</time> – <time datetime="2026-08">Aug 2026</time></p>
+          </article>
+        </li>
+        <li class="timeline-item" data-continues>
+          <div class="job-mark">
+            <img class="job-logo" data-job-logo src="career-logos/i-mark.png" alt="iconectiv logo" width="200" height="200" />
+          </div>
+          <article>
+            <header>
+              <h2 data-job-title>Fall DevOps Engineering Intern</h2>
+              <p data-job-company>iconectiv</p>
+            </header>
+            <p><time datetime="2026-09">Sep 2026</time> – Present</p>
           </article>
         </li>
       </ol>

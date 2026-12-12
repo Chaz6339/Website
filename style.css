@@ -33,17 +33,42 @@ body {
   padding: 0;
 }
 .timeline-item {
+  --gap: 2rem; /* to the next job */
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: var(--gap);
 }
 .job-mark {
+  position: relative;
   flex: none;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
   width: var(--badge);
+}
+/* The line joining two roles at one company: from the earlier logo down to the
+   later one, drawn half by each. */
+.timeline-item:has(+ [data-continues]) .job-mark {
+  justify-content: flex-end; /* logo at the bottom of the row, under its figure */
+}
+.timeline-item:has(+ [data-continues]) .job-mark::after,
+.timeline-item[data-continues] .job-mark::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: currentColor;
+}
+.timeline-item:has(+ [data-continues]) .job-mark::after {
+  top: 100%;
+  height: var(--gap);
+}
+.timeline-item[data-continues] .job-mark::before {
+  top: 0;
+  height: calc(50% - var(--badge) / 2);
 }
 .job-figure,
 .career-figure {
@@ -81,10 +106,10 @@ html[data-theme='dark'] .career-figure {
   --step: calc(var(--fig) + 7rem); /* from one logo's top to the next: close, figure fits between */
   max-width: 52rem;
   margin-inline: auto;
-  padding-top: calc(var(--fig) + 45vh); /* scroll room for the walk-in */
+  padding-top: calc(var(--fig) + 10vh); /* room for the figure; its walk-in scrolls through this */
   padding-bottom: 37vh; /* fallback: career.js sets the exact value so the page ends on the last logo */
 }
-.timeline-scroll.is-scroll-drawn .timeline-item:nth-child(even) {
+.timeline-scroll.is-scroll-drawn .timeline-item.is-right {
   flex-direction: row-reverse;
   text-align: right;
 }
@@ -92,7 +117,16 @@ html[data-theme='dark'] .career-figure {
   display: none;
 }
 .timeline-scroll.is-scroll-drawn .timeline-item:not(:last-child) {
-  margin-bottom: calc(var(--step) - var(--badge));
+  --gap: calc(var(--step) - var(--badge));
+}
+/* No static figure here, so both logos of a joined pair sit mid-row. */
+.timeline-scroll.is-scroll-drawn .timeline-item:has(+ [data-continues]) .job-mark {
+  justify-content: center;
+}
+.timeline-scroll.is-scroll-drawn .timeline-item:has(+ [data-continues]) .job-mark::after {
+  top: calc(50% + var(--badge) / 2);
+  bottom: calc(-1 * var(--gap));
+  height: auto;
 }
 .career-figure {
   position: absolute;

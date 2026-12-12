@@ -1,8 +1,8 @@
 // Dev-only (not deployed): builds the Career page art from the source frames in ../Career/Frames.
 // Frames (1024x1024, transparent) are cropped to one shared box so every frame keeps the same
 // anchor (image centre = figure centre, feet at ~97% of the height), then halved for 2x displays.
-// Logos become opaque squares (the transparent Bucknell B is centred on white), so CSS can
-// clip all three to the same round badge in light and dark themes.
+// Logos become opaque 200px squares on white, so CSS can clip them all to the same round
+// badge in light and dark themes.
 // Build and run (macOS, no extra tools):
 //   swiftc -O -o /tmp/prep tools/prep-career-assets.swift && /tmp/prep ../Career/Frames .
 import CoreGraphics
@@ -42,19 +42,20 @@ for dir in ["Walk", "Walk->arrive", "Fall", "Fall->land", "land->show"] {
   }
 }
 
-// Logos, identified by sight (file name = paste time): .00 AiD, .30 red-dot i, .46 Bucknell B.
+// Logos, identified by sight. `scale` < 1 shrinks artwork that reaches its edges, so the round
+// badge doesn't cut it.
 let white = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
-let logos = [("4.34.00 PM", "aid"), ("4.34.30 PM", "i-mark"), ("4.34.46 PM", "bucknell")]
-for (stamp, name) in logos {
-  let img = load("\(src)/logos/Pasted 2026-12-11 at \(stamp).png")
-  if img.width == img.height {
-    save(render(img, size: (200, 200)), "\(dst)/career-logos/\(name).png")
-  } else {
-    // Centre the wide transparent B on a white square, with room so the round clip never cuts it.
-    let side = CGFloat(max(img.width, img.height))
-    let fit = CGRect(x: (side - CGFloat(img.width)) / 2, y: (side - CGFloat(img.height)) / 2,
-                     width: CGFloat(img.width), height: CGFloat(img.height))
-    let sq = render(img, size: (Int(side), Int(side)), fit: fit, fill: white)
-    save(render(sq, size: (200, 200)), "\(dst)/career-logos/\(name).png")
-  }
+let logos: [(file: String, name: String, scale: CGFloat)] = [
+  ("channels4_profile.jpg", "yendis", 0.86),
+  ("c7dGRhrq_400x400.jpg", "ymca", 1),
+  ("348s.jpg", "lps", 1),
+  ("Pasted 2026-12-12 at 1.44.27 PM.png", "odc", 0.9),
+  ("Pasted 2026-12-11 at 4.34.30 PM.png", "i-mark", 1),
+]
+for logo in logos {
+  let img = load("\(src)/logos/\(logo.file)")
+  let w = 200 * logo.scale * min(1, CGFloat(img.width) / CGFloat(img.height))
+  let h = 200 * logo.scale * min(1, CGFloat(img.height) / CGFloat(img.width))
+  let fit = CGRect(x: (200 - w) / 2, y: (200 - h) / 2, width: w, height: h)
+  save(render(img, size: (200, 200), fit: fit, fill: white), "\(dst)/career-logos/\(logo.name).png")
 }

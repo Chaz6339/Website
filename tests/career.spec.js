@@ -5,6 +5,18 @@ const { trackPageErrors } = require('./helpers');
 const timeline = (page) => page.getByTestId('career-timeline');
 const jobs = (page) => timeline(page).locator(':scope > li');
 
+// Oldest to newest by start date. `continues` = a later role at the same company.
+const JOBS = [
+  { company: 'Yendis Entertainment LLC - Crunker.io', title: 'Game Designer', from: '2020-04', to: '2024-04', logo: 'yendis' },
+  { company: 'YMCA', title: 'Fitness Concierge', from: '2023-06', logo: 'ymca' },
+  { company: 'LAN and PC Services', title: 'IT Intern', from: '2025-05', to: '2026-01', logo: 'lps' },
+  { company: 'Open Discourse Coalition', title: 'Student Fellow', from: '2025-10', logo: 'odc' },
+  { company: 'iconectiv', title: 'Summer DevOps Engineering Intern', from: '2026-05', to: '2026-08', logo: 'i-mark' },
+  { company: 'iconectiv', title: 'Fall DevOps Engineering Intern', from: '2026-09', logo: 'i-mark', continues: true },
+];
+// Which side each logo is on in the staircase: it swaps at every change of company.
+const RIGHT = JOBS.reduce((sides, job, i) => [...sides, i > 0 && (job.continues ? sides[i - 1] : !sides[i - 1])], []);
+
 // Each job's start date, read from its first <time datetime>.
 async function startDates(page) {
   return jobs(page).evaluateAll((items) =>
@@ -41,21 +53,58 @@ test('jobs run oldest to newest by start date', async ({ page }) => {
   expect(new Set(dates).size).toBe(dates.length);
 });
 
-test('only the last job is marked as current, in markup and in text', async ({ page }) => {
+test('lists each role with its company, dates and logo', async ({ page }) => {
   await page.goto('/career.html');
-
-  const current = timeline(page).locator(':scope > li[aria-current="true"]');
-  await expect(current).toHaveCount(1);
-  await expect(jobs(page).last()).toHaveAttribute('aria-current', 'true');
-  await expect(jobs(page).last()).toContainText('Current');
-
-  // Past jobs each have an end date; the current one doesn't.
-  const count = await jobs(page).count();
-  for (let i = 0; i < count - 1; i++) {
-    await expect(jobs(page).nth(i).locator('time[datetime]')).toHaveCount(2);
-    await expect(jobs(page).nth(i)).not.toContainText('Current');
+  await expect(jobs(page)).toHaveCount(JOBS.length);
+  for (const [i, job] of JOBS.entries()) {
+    const li = jobs(page).nth(i);
+    await expect(li.locator('[data-job-company]')).toHaveText(job.company);
+    await expect(li.locator('[data-job-title]')).toHaveText(job.title);
+    const dates = await li.locator('time[datetime]').evaluateAll((els) => els.map((el) => el.getAttribute('datetime')));
+    expect(dates, job.title).toEqual(job.to ? [job.from, job.to] : [job.from]);
+    // Ongoing roles say so in text; finished ones don't.
+    if (job.to) await expect(li).not.toContainText('Present');
+    else await expect(li).toContainText('Present');
+    await expect(li.locator('img[data-job-logo]')).toHaveAttribute('src', `career-logos/${job.logo}.png`);
   }
-  await expect(jobs(page).last().locator('time[datetime]')).toHaveCount(1);
+});
+
+/** Length of the line joining the two roles, and the gap between their logos it should fill. */
+async function connector(page) {
+  return jobs(page).evaluateAll((items) => {
+    const i = items.findIndex((li) => li.hasAttribute('data-continues'));
+    const part = (li, pseudo) => {
+      const style = getComputedStyle(li.querySelector('.job-mark'), pseudo);
+      return style.content === 'none' ? 0 : parseFloat(style.height);
+    };
+    const logo = (li) => li.querySelector('[data-job-logo]').getBoundingClientRect();
+    return {
+      line: part(items[i - 1], '::after') + part(items[i], '::before'),
+      gap: logo(items[i]).top - logo(items[i - 1]).bottom,
+      stray: items.filter((li, j) => j !== i && part(li, '::before') > 0).length,
+    };
+  });
+}
+
+async function expectConnector(page) {
+  const { line, gap, stray } = await connector(page);
+  expect(gap).toBeGreaterThan(20);
+  expect(Math.abs(line - gap)).toBeLessThan(4);
+  expect(stray).toBe(0);
+}
+
+test('a line joins the two roles at the same company', async ({ page }) => {
+  await page.goto('/career.html');
+  await expectConnector(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectConnector(page);
+});
+
+test('the first job starts high on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/career.html');
+  const logo = await jobs(page).first().locator('[data-job-logo]').boundingBox();
+  expect(logo.y).toBeLessThan(500);
 });
 
 test('every job has a loaded logo with alt text, all different', async ({ page, baseURL }) => {
@@ -72,7 +121,7 @@ test('every job has a loaded logo with alt text, all different', async ({ page, 
     expect(await logo.evaluate((img) => /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
     srcs.push(await logo.getAttribute('src'));
   }
-  expect(new Set(srcs).size).toBe(count);
+  expect(new Set(srcs).size).toBe(JOBS.filter((j) => !j.continues).length);
   expect(errors).toEqual([]);
 });
 
@@ -91,9 +140,10 @@ test.describe('with JavaScript disabled', () => {
       await expect(job.locator('[data-job-company]')).toBeVisible();
       await expect(job.locator('time[datetime]').first()).toBeVisible();
     }
-    await expect(jobs(page).last()).toContainText('Current');
+    await expect(jobs(page).last()).toContainText('Present');
     await expectStaticTimeline(page);
     await expectStaticFigures(page);
+    await expectConnector(page);
   });
 });
 
@@ -126,13 +176,14 @@ async function expectStaticTimeline(page) {
 
 const figure = (page) => page.getByTestId('career-figure');
 
-/** Static fallback: one decorative standing figure per job, no animated figure. */
+/** Static fallback: a decorative standing figure per company, no animated figure. */
 async function expectStaticFigures(page) {
   await expect(figure(page)).toHaveCount(0);
-  const count = await jobs(page).count();
-  for (let i = 0; i < count; i++) {
+  for (const [i, job] of JOBS.entries()) {
     const pose = jobs(page).nth(i).locator('img[data-job-figure]');
-    await expect(pose).toHaveCount(1);
+    // A later role at the same company has the joining line instead of a figure.
+    await expect(pose).toHaveCount(job.continues ? 0 : 1);
+    if (job.continues) continue;
     await expect(pose).toBeVisible();
     await expect(pose).toHaveAttribute('alt', '');
     expect(await pose.evaluate((img) => /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
@@ -161,7 +212,7 @@ test('scrolling reveals jobs progressively, ending on the current job', async ({
 
   // Hidden jobs are still semantic HTML in the accessibility tree.
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(count);
-  await expect(page.getByRole('heading', { name: 'Senior Placeholder' })).toBeAttached();
+  await expect(page.getByRole('heading', { name: 'Fall DevOps Engineering Intern' })).toBeAttached();
 
   // Scrolling partway (past the walk-in and the first hop) reveals more, but not all.
   await scrollToFraction(page, 0.7);
@@ -172,7 +223,6 @@ test('scrolling reveals jobs progressively, ending on the current job', async ({
   await scrollToFraction(page, 1);
   await expect.poll(() => revealedCount(page)).toBe(count);
   expect(count).toBeGreaterThan(midRevealed);
-  await expect(jobs(page).last()).toHaveAttribute('aria-current', 'true');
 
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
@@ -192,7 +242,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     await scrollToFraction(page, 1);
     await expectStaticTimeline(page);
     await expectStaticFigures(page);
-    await expect(jobs(page).last()).toContainText('Current');
+    await expect(jobs(page).last()).toContainText('Present');
 
     expect(errors).toEqual([]);
   });
@@ -235,7 +285,7 @@ async function sweep(page, steps = 120) {
   return states;
 }
 
-test('stick figure walks in, presents, then falls onto each next logo and presents again', async ({
+test('stick figure walks in, then hops between companies and slides between roles', async ({
   page,
   baseURL,
 }) => {
@@ -250,11 +300,11 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
   const states = await sweep(page);
   const poses = states.map((s) => s.pose);
 
-  // Poses appear in story order: walk, arrive, show, then (fall, land, show) once per later job.
+  // Story order: walk, arrive, show, then per later job either hop (fall, land) or,
+  // for a new role at the same company, slide; then show.
   const runs = poses.filter((p, i) => p !== poses[i - 1]);
-  const count = await jobs(page).count();
   const expected = ['walk', 'arrive', 'show'];
-  for (let i = 1; i < count; i++) expected.push('fall', 'land', 'show');
+  for (const job of JOBS.slice(1)) expected.push(...(job.continues ? ['slide'] : ['fall', 'land']), 'show');
   expect(runs).toEqual(expected);
 
   // Starts walking at the top, to the right of the first logo; ends presenting on the last.
@@ -283,7 +333,7 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
       const hanging = s.feet - s.logos[i].top >= 6 && s.top <= 100; // pinned under the header
       if (!hanging) expect(Math.abs(s.feet - s.logos[i].top), `${s.pose} feet`).toBeLessThan(6);
       expect(Math.abs(s.cx - s.logos[i].cx), `${s.pose} cx`).toBeLessThan(4);
-      expect(s.flip, `${s.pose} on logo ${i} flipped`).toBe(i % 2 === 1);
+      expect(s.flip, `${s.pose} on logo ${i} flipped`).toBe(RIGHT[i]);
     });
   // Hopping: the figure travels from one logo's centre to the next, between them,
   // mirrored when it goes leftwards.
@@ -300,6 +350,16 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
       expect(s.flip, 'fall faces its direction').toBe(b < a);
     });
 
+  // Sliding: straight down the line from the earlier role's logo to the later one's.
+  const slides = states.filter((s) => s.pose === 'slide');
+  expect(slides.length).toBeGreaterThan(3);
+  const later = JOBS.findIndex((j) => j.continues);
+  slides.forEach((s) => {
+    expect(Math.abs(s.cx - s.logos[later].cx), 'slide cx').toBeLessThan(4);
+    expect(s.feet).toBeGreaterThanOrEqual(s.logos[later - 1].top - 6);
+    expect(s.feet).toBeLessThanOrEqual(s.logos[later].top + 6);
+  });
+
   // The figure never leaves the screen: no blank page between jobs.
   states.forEach((s) => {
     expect(s.top, `${s.pose} top`).toBeGreaterThanOrEqual(0);
@@ -311,14 +371,18 @@ test('stick figure walks in, presents, then falls onto each next logo and presen
   expect(errors).toEqual([]);
 });
 
-/** Every logo is lower than the one before and alternates sides: a zigzag staircase. */
+/** Each logo is lower than the last: companies alternate sides, later roles sit directly below. */
 function expectZigzagStaircase(logos, minDx) {
-  expect(logos.length).toBeGreaterThanOrEqual(3);
+  expect(logos.length).toBe(JOBS.length);
   for (let i = 1; i < logos.length; i++) {
     expect(logos[i].top, `logo ${i} lower than ${i - 1}`).toBeGreaterThan(logos[i - 1].top + 40);
     const dx = logos[i].cx - logos[i - 1].cx;
+    if (JOBS[i].continues) {
+      expect(Math.abs(dx), `logo ${i} under ${i - 1}`).toBeLessThan(2);
+      continue;
+    }
     expect(Math.abs(dx), `logo ${i} offset sideways`).toBeGreaterThan(minDx);
-    expect(Math.sign(dx), `logo ${i} side`).toBe(i % 2 === 1 ? 1 : -1);
+    expect(Math.sign(dx), `logo ${i} side`).toBe(RIGHT[i] ? 1 : -1);
   }
 }
 

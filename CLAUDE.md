@@ -31,19 +31,18 @@ global `~/.claude/CLAUDE.md`.
   `chrome.js`, and add its link to every page's `<noscript>` nav, and add it to `PAGES` in
   `tests/nav.spec.js` (and `PATHS` in `tests/theme.spec.js`).
 - Career page: each job `li` has a `.job-mark` (round logo `img[data-job-logo]` from `career-logos/` plus a
-  static standing figure `img[data-job-figure]`) beside its text. `career.js` (deferred, after
+  static standing figure `img[data-job-figure]`) beside its text. Jobs run oldest to newest by start date. A later role at the same company is its own `li[data-continues]` (no figure): a line joins it to the role above, and the enhanced figure slides down it (`slide` stage, reuses `fall-01`). `career.js` (deferred, after
   `vendor/gsap/gsap.min.js` + `ScrollTrigger.min.js`) runs only when JS is on and
   `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
   figure (`[data-testid=career-figure]`, `data-pose`) is a frame sequence from `career-frames/`
   scrubbed by the whole page's scroll: walk in from the right, arrive, show, then fall/land/show per
-  later job. Enhanced layout is a zigzag staircase: each logo `--step` (style.css) lower than the last, odd ones on
-  the right with text to their left. The story is laid out in scroll pixels by `layoutStory` (`WEIGHTS` split each
+  later job. Enhanced layout is a zigzag staircase: each logo `--step` (style.css) lower than the last, companies alternating sides (`.is-right`, set by `career.js`; text on the inner side), a continued role directly below. The story is laid out in scroll pixels by `layoutStory` (`WEIGHTS` split each
   stretch between logos): show-job-i starts when logo i has scrolled to an `anchor` y, so the figure always stands
   on logos in view; falls are mirrored when hopping left. `layoutStory` also sets the `.timeline-scroll` bottom padding so
-  the page ends just after the last logo reaches the anchor (figure never rides off under the header). No drawn line;
+  the page ends just after the last logo reaches the anchor (figure never rides off under the header). No drawn line between companies;
   each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
   Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
-  move/delete). Logos map: Bucknell B, AiD, red-dotted i (alt text is descriptive; job copy is still placeholder).
+  move/delete). Logo sources and names are listed in the tool (`bucknell.png`/`aid.png` are unused leftovers).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's
   `<video class="scene-video">` into a fixed `z-index:-1` background scrubbed by scroll, Apple
   style: `video.currentTime` eases toward scroll progress x duration (never played; scroll up =

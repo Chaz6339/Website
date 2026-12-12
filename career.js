@@ -1,7 +1,9 @@
 // Career page enhancement: a stick figure walks in to the first job's logo, presents
 // it, then hops down onto the next logo (and the next), presenting each. The logos form
 // a zigzag staircase (see style.css), so each hop is an arc across and down, mirrored
-// when it goes left. The figure is a frame sequence scrubbed by scroll (never played),
+// when it goes left. A later role at the same company (`li[data-continues]`) sits
+// directly under the earlier one, and the figure slides down the line between them
+// instead of hopping. The figure is a frame sequence scrubbed by scroll (never played),
 // and each job fades in as the figure reaches it. The story is laid out in scroll
 // pixels, anchored to the logos: show-job-i starts when logo i has scrolled up to a fixed
 // spot on screen, so the figure is always standing on (or hopping between) logos that
@@ -23,7 +25,7 @@
   var ARRIVE_LEFT = 0.12;
   // Relative scroll length of each stage. The scroll available to a stretch of the story
   // is split in these proportions.
-  var WEIGHTS = { walk: 1.5, arrive: 0.5, show: 0.8, fall: 3, land: 0.6 };
+  var WEIGHTS = { walk: 1.5, arrive: 0.5, show: 0.8, fall: 3, land: 0.6, slide: 3.6 };
   // Frame numbers per pose (the "show" art starts at 02).
   var FRAMES = {
     walk: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -40,6 +42,16 @@
   if (!list) return;
   var items = Array.prototype.slice.call(list.querySelectorAll(':scope > li.timeline-item'));
   if (items.length < 2) return;
+
+  function continues(li) {
+    return li.hasAttribute('data-continues');
+  }
+  // Companies alternate sides of the staircase; roles at one company share a side.
+  var right = items.reduce(function (sides, li, i) {
+    var side = i > 0 && (continues(li) ? sides[i - 1] : !sides[i - 1]);
+    li.classList.toggle('is-right', side);
+    return sides.concat(side);
+  }, []);
 
   var gsap = window.gsap;
   gsap.registerPlugin(window.ScrollTrigger);
@@ -70,11 +82,14 @@
     });
   });
 
-  // Story order: walk, arrive, then show job 0; then (fall, land) onto each later job
-  // and show it. `from`/`to` are scroll pixels, set in layout().
+  // Story order: walk, arrive, then show job 0; then (fall, land) onto each later job,
+  // or slide to it if it continues the one before, and show it. `from`/`to` are scroll pixels, set in layout().
   var plan = [{ pose: 'walk', node: 0 }, { pose: 'arrive', node: 0 }];
   for (var k = 1; k < items.length; k++) {
-    plan.push({ pose: 'show', node: k - 1, hop: k }, { pose: 'fall', node: k, hop: k }, { pose: 'land', node: k, hop: k });
+    plan.push({ pose: 'show', node: k - 1, hop: k });
+    (continues(items[k]) ? ['slide'] : ['fall', 'land']).forEach(function (pose) {
+      plan.push({ pose: pose, node: k, hop: k });
+    });
   }
   plan.push({ pose: 'show', node: items.length - 1 });
 
@@ -127,7 +142,9 @@
     var at = feetY.map(function (y) {
       return wrapTop + y - anchor; // scroll px at which that logo is at the anchor
     });
-    at[0] = Math.max(at[0], 2); // the walk-in gets whatever scroll comes before logo 0
+    // Nothing to hop from before logo 0, so it can ride higher: more scroll for the walk-in,
+    // which gets whatever comes before this.
+    at[0] = Math.max(at[0] + maxD / 6, 2);
     function slice(stages, from, to) {
       var sum = stages.reduce(function (w, s) {
         return w + WEIGHTS[s.pose];
@@ -160,11 +177,12 @@
     var last = plan[plan.length - 1];
     last.from = at[n - 1];
     last.to = Math.max(maxScroll(), last.from + 1);
-    // A job appears as the figure starts to land on it (the first is there from the start).
+    // A job appears as the figure starts to land on it, or to slide to it (the first is
+    // there from the start).
     revealAt = items.map(function (li, i) {
       if (i === 0) return 0;
       return plan.filter(function (s) {
-        return s.pose === 'land' && s.node === i;
+        return (s.pose === 'land' || s.pose === 'slide') && s.node === i;
       })[0].from;
     });
   }
@@ -193,8 +211,9 @@
     var midX = lerp(logoX[0], startX, ARRIVE_LEFT);
     var x = logoX[s.node];
     var feet = feetY[s.node];
-    var flip = s.node % 2 === 1;
+    var flip = right[s.node];
     var n;
+    var art = s.pose; // which frame files
     if (s.pose === 'walk') {
       x = lerp(startX, midX, t);
       flip = false;
@@ -213,10 +232,15 @@
       flip = logoX[s.node] < x0;
       var travelled = Math.sqrt((x - x0) * (x - x0) + (feet - y0) * (feet - y0));
       n = FRAMES.fall[Math.floor(travelled / (figH * FALL_STRIDE)) % FRAMES.fall.length];
+    } else if (s.pose === 'slide') {
+      // Straight down the line, holding on: the first "fall" frame, arms up.
+      feet = lerp(feetY[s.node - 1], feetY[s.node], t);
+      art = 'fall';
+      n = FRAMES.fall[0];
     } else {
       n = pick(s.pose, t);
     }
-    return { pose: s.pose, src: frameUrl(s.pose, n), x: x, feet: feet, flip: flip };
+    return { pose: s.pose, src: frameUrl(art, n), x: x, feet: feet, flip: flip };
   }
 
   function render(y) {
