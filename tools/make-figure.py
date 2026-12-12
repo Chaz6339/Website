@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Dev-only (not deployed): draws the Career page stick figure into career-frames/*.svg.
+"""Dev-only (not deployed): draws the site's stick figure: the Career page animation
+(career-frames/*.svg) and the scenes on Contact and Home (figure-art/*.svg).
 
 An original character: bean-shaped head, a blonde wave of a quiff, dash eyes, noodle
 limbs, mitten-dot hands and chunky black sneakers. Every frame is the same little rig in
@@ -21,6 +22,10 @@ HAIR = (
     "M-50-18C-52-56-18-78 14-76C40-86 74-72 72-46C71-34 58-32 52-40"
     "C62-44 60-56 48-56C40-44 20-36-2-38C-24-38-38-30-50-18Z"
 )
+BUN = (
+    "M-52-6C-60-40-30-60 2-56C34-60 62-40 56-6C40-30 14-32-4-30C-24-28-40-22-52-6Z"
+    "M-30-52C-48-60-46-86-24-86C-4-86 0-62-14-54Z"
+)
 SHOE = "M-14-16C-2-22 8-14 22-12C34-10 36 4 26 4L-14 4C-20 4-20-12-14-16Z"
 
 
@@ -37,8 +42,8 @@ def curve(a, b, bend):
     return f"M{num(a[0])} {num(a[1])}Q{num(cx)} {num(cy)} {num(b[0])} {num(b[1])}"
 
 
-def draw(pose, faces_left):
-    """One frame from a pose dict. Coordinates are for a figure facing right."""
+def body(pose):
+    """The figure's parts, back to front: (kind, path, transform, group). Facing right."""
     hx, hy = pose["hip"]
     nx, ny = pose.get("neck", (hx + 2, hy - 98))
     headx, heady = nx + pose.get("look", 2), ny - 50
@@ -47,60 +52,174 @@ def draw(pose, faces_left):
     (back_hand, back_elbow), (front_hand, front_elbow) = pose["arms"]
     shoulder = (nx, ny + 16)
 
-    def limb(d):
-        return (d, None)
-
     def shoe(at, angle):
         return (SHOE, f"translate({num(at[0])} {num(at[1])}) rotate({num(angle)})")
 
     def hand(at):
-        return (f"M{num(at[0])} {num(at[1])}h.1", None)
+        return f"M{num(at[0])} {num(at[1])}h.1"
 
-    # (kind, path, transform), back to front.
     parts = []
     for side in ("back", "front"):
         foot, knee, toe = (back_foot, back_knee, back_toe) if side == "back" else (front_foot, front_knee, front_toe)
         hand_at, elbow = (back_hand, back_elbow) if side == "back" else (front_hand, front_elbow)
         if side == "front":
-            parts.append(("line", curve((nx, ny), (hx, hy), pose.get("spine", 6)), None))
-        parts.append(("line", *limb(curve(shoulder, hand_at, elbow))))
-        parts.append(("hand", *hand(hand_at)))
-        parts.append(("line", *limb(curve((hx, hy), foot, knee))))
-        parts.append(("shoe", *shoe(foot, toe)))
+            parts.append(("line", curve((nx, ny), (hx, hy), pose.get("spine", 6)), None, None))
+        arm = f"{side}-arm"
+        parts.append(("line", curve(shoulder, hand_at, elbow), None, arm))
+        parts.append(("hand", hand(hand_at), None, arm))
+        parts.append(("line", curve((hx, hy), foot, knee), None, None))
+        parts.append(("shoe", *shoe(foot, toe), None))
 
     head_at = f"translate({num(headx)} {num(heady)}) rotate({num(tilt)})"
     head = "M0-46C32-48 56-28 55 0C54 30 28 46-4 45C-34 44-55 26-54-2C-53-28-32-45 0-46Z"
-    parts.append(("head", head, head_at))
+    parts.append(("head", head, head_at, None))
     lift = pose.get("lift", 1)
-    parts.append(("hair", HAIR, f"{head_at} translate(0 -38) scale(1 {num(lift)}) translate(0 38)"))
+    hair = pose.get("hair", "quiff")
+    if hair == "quiff":
+        parts.append(("hair", HAIR, f"{head_at} translate(0 -38) scale(1 {num(lift)}) translate(0 38)", None))
+    else:  # someone else: a black bun
+        parts.append(("bun", BUN, head_at, None))
     mouth = {"smile": "M14 20Q26 30 38 17", "grin": "M10 17Q26 40 42 15Z", "oh": "M22 20q8-4 9 5t-8 7q-6-3-1-12Z"}
-    parts.append(("face", "M14-12v12M37-13v12", head_at))
-    parts.append(("face", mouth[pose.get("mouth", "smile")], head_at))
+    parts.append(("face", "M14-12v12M37-13v12", head_at, None))
+    parts.append(("face", mouth[pose.get("mouth", "smile")], head_at, None))
+    return parts
 
-    widths = {"line": LIMB, "hand": 22, "shoe": 3, "head": 10, "hair": 7, "face": 8}
-    fills = {"shoe": INK, "head": "#fff", "hair": BLONDE}
 
-    def path(kind, d, transform, stroke, width, fill):
-        t = f' transform="{transform}"' if transform else ""
-        c = ' class="hair"' if kind == "hair" and stroke == INK else ""
-        return f'<path{c} d="{d}"{t} fill="{fill}" stroke="{stroke}" stroke-width="{width}"/>'
+WIDTHS = {"line": LIMB, "hand": 22, "shoe": 3, "head": 10, "hair": 7, "bun": 7, "face": 8, "prop": 7}
+FILLS = {"shoe": INK, "head": "#fff", "hair": BLONDE, "bun": INK}
 
-    halo = [
-        path(k, d, t, "#fff", widths[k] + HALO, "#fff" if k in fills else "none")
-        for k, d, t in parts
-        if k != "face"
-    ]
-    ink = [path(k, d, t, INK, widths[k], fills.get(k, "none")) for k, d, t in parts]
-    for i, (k, d, t) in enumerate(parts):  # white seam along the sole
-        if k == "shoe":
-            ink[i] += f'<path d="M-13-3H27" transform="{t}" fill="none" stroke="#fff" stroke-width="3"/>'
 
-    mirror = f' transform="translate({W} 0) scale(-1 1)"' if faces_left else ""
+def path(d, stroke, width, fill="none", transform=None, extra=""):
+    t = f' transform="{transform}"' if transform else ""
+    return f'<path{extra} d="{d}"{t} fill="{fill}" stroke="{stroke}" stroke-width="{num(width)}"/>'
+
+
+def paint(parts, classes=None):
+    """(halo, ink) markup for parts. `classes` wraps a named part group so CSS can move it."""
+    classes = classes or {}
+    halo, ink = [], []
+    for kind, d, t, group in parts:
+        fill = FILLS.get(kind, "none")
+        under = ""
+        if kind != "face":
+            under = path(d, "#fff", WIDTHS[kind] + HALO, "#fff" if kind in FILLS else "none", t)
+        over = path(d, INK, WIDTHS[kind], fill, t, ' class="hair"' if kind == "hair" else "")
+        if kind == "shoe":  # white seam along the sole
+            over += path("M-13-3H27", "#fff", 3, transform=t)
+        if group in classes:
+            under = under and f'<g class="{classes[group]}">{under}</g>'
+            over = f'<g class="{classes[group]}">{over}</g>'
+        if under:
+            halo.append(under)
+        ink.append(over)
+    return halo, ink
+
+
+def document(width, height, halo, ink, group="", style=""):
+    rest = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
+    css = f"<style>{style}{rest}</style>\n" if style else ""
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">\n'
-        f'<g stroke-linecap="round" stroke-linejoin="round"{mirror}>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n'
+        f'{css}<g stroke-linecap="round" stroke-linejoin="round"{group}>\n'
         '<g class="halo">\n' + "\n".join(halo) + "\n</g>\n" + "\n".join(ink) + "\n</g>\n</svg>\n"
     )
+
+
+def draw(pose, faces_left):
+    """One Career animation frame."""
+    mirror = f' transform="translate({W} 0) scale(-1 1)"' if faces_left else ""
+    return document(W, H, *paint(body(pose)), group=mirror)
+
+
+# --- Scenes ------------------------------------------------------------------
+
+
+def props(*items):
+    """(halo, ink) for loose strokes: (path, colour, width, class)."""
+    halo, ink = [], []
+    for d, colour, width, name in items:
+        extra = f' class="{name}"' if name else ""
+        halo.append(path(d, "#fff", width + HALO, extra=extra))
+        ink.append(path(d, colour, width, extra=extra))
+    return halo, ink
+
+
+def join(*layers):
+    """Stacks (halo, ink) layers, each optionally moved: ((halo, ink), transform)."""
+    halo, ink = [], []
+    for (under, over), transform in layers:
+        wrap = (lambda items: [f'<g transform="{transform}">' + "".join(items) + "</g>"]) if transform else list
+        halo += wrap(under)
+        ink += wrap(over)
+    return halo, ink
+
+
+def fishing():
+    """Fly fishing, shin deep: the rod sweeps the line back and forth, a fish jumps."""
+    pose = show(0)
+    pose.update(mouth="smile", tilt=-4)
+    pose["arms"] = [((196, 232), 22), ((232, 196), 16)]
+    rod = props(
+        ("M214 232Q262 150 318 62", INK, 7, "cast"),
+        ("M318 62C372 10 446 34 430 78C420 106 384 92 398 120C408 142 446 150 462 196", INK, 3.5, "cast"),
+        ("M462 196l-7 9M462 196l8 8M462 196v11", "#f44336", 4, "cast"),
+    )
+    water = props(
+        ("M40 356q22-12 44 0t44 0t44 0t44 0t44 0", "#4a62a3", 6, "drift"),
+        ("M236 378q22-12 44 0t44 0t44 0t44 0", "#4a62a3", 6, "drift"),
+        ("M352 350q20-10 40 0t40 0t40 0t40 0", "#4a62a3", 6, "drift"),
+    )
+    fish = props(("M408 318C424 298 456 298 470 314L486 302L482 334L470 322C454 340 424 338 408 318ZM424 313h.1", "#4a62a3", 6, "leap"))
+    style = (
+        ".cast{transform-origin:214px 232px;animation:cast 4s ease-in-out infinite}"
+        "@keyframes cast{0%,100%{transform:rotate(0)}30%{transform:rotate(-22deg)}55%{transform:rotate(5deg)}}"
+        ".drift{animation:drift 3s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(-16px)}}"
+        ".leap{transform-origin:445px 318px;animation:leap 4s ease-in-out infinite}"
+        "@keyframes leap{0%,55%,100%{transform:translateY(46px);opacity:0}65%{opacity:1}"
+        "75%{transform:translateY(-44px) rotate(-8deg);opacity:1}88%{opacity:1}}"
+    )
+    return document(500, 400, *join((paint(body(pose)), None), (rod, None), (water, None), (fish, None)), style=style)
+
+
+def meeting():
+    """Shaking hands with someone new."""
+    def greeter(**extra):
+        pose = show(0)
+        pose.update(mouth="grin", tilt=4, **extra)
+        pose["arms"] = [((118, 250), 14), ((262, 226), 18)]
+        return paint(body(pose), {"front-arm": "shake"})
+
+    hello = props(
+        ("M196 18C262 4 330 18 330 56C330 92 290 100 252 96L222 118L228 92C196 84 180 70 182 52C182 36 186 24 204 17", INK, 5, "pop"),
+        ("M222 38v38M222 62q14-14 22-2v16M262 58v18M262 44h.1M286 38l-2 24M283 75h.1", "#f44336", 6, "pop"),
+    )
+    style = (
+        ".shake{animation:shake 1.6s ease-in-out infinite}@keyframes shake{50%{transform:translateY(-10px)}}"
+        ".pop{transform-origin:222px 118px;animation:pop 5s ease-in-out infinite}"
+        "@keyframes pop{0%,100%{transform:scale(1)}8%{transform:scale(1.07)}16%{transform:scale(1)}}"
+    )
+    me = greeter()
+    other = greeter(hair="bun")
+    # The other person is mirrored, so the two hands meet in the middle.
+    # Headroom above the two of them for the speech bubble.
+    return document(500, 480, *join((other, "translate(524 80) scale(-1 1)"), (me, "translate(0 80)"), (hello, None)), style=style)
+
+
+def peek():
+    """Pops up from the bottom edge of the screen and waves."""
+    pose = show(0)
+    pose.update(mouth="grin", tilt=-8)
+    pose["arms"] = [((118, 250), 14), ((248, 88), 40)]
+    halo, ink = paint(body(pose), {"front-arm": "wave"})
+    style = (
+        ".rise{animation:rise 1s 1.5s cubic-bezier(.2,1.4,.4,1) both}"
+        "@keyframes rise{from{transform:translateY(230px)}}"
+        ".wave{transform-origin:156px 180px;animation:wave 2.4s 2.5s ease-in-out infinite}"
+        "@keyframes wave{0%,45%,100%{transform:rotate(0)}10%,30%{transform:rotate(12deg)}20%,40%{transform:rotate(-9deg)}}"
+    )
+    move = "translate(-66 0)"
+    risen = tuple([f'<g class="rise">' + "".join(layer) + "</g>"] for layer in (halo, ink))
+    return document(210, 220, *join((risen, move)), style=style)
 
 
 def stride(phase, amount):
@@ -201,8 +320,11 @@ def frames():
 
 
 if __name__ == "__main__":
-    dest = Path(__file__).resolve().parent.parent / "career-frames"
-    dest.mkdir(exist_ok=True)
-    for name, svg in frames().items():
-        (dest / f"{name}.svg").write_text(svg)
-    print(f"wrote {len(frames())} frames to {dest}")
+    root = Path(__file__).resolve().parent.parent
+    scenes = {"fishing": fishing(), "meeting": meeting(), "peek": peek()}
+    for folder, drawings in (("career-frames", frames()), ("figure-art", scenes)):
+        dest = root / folder
+        dest.mkdir(exist_ok=True)
+        for name, svg in drawings.items():
+            (dest / f"{name}.svg").write_text(svg)
+        print(f"wrote {len(drawings)} drawings to {dest}")

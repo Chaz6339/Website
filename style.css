@@ -814,3 +814,44 @@ html[data-theme='dark'] .postcard {
     transition: none;
   }
 }
+
+/* The stick figure's scenes (figure-art/). Contact: in the margins beside the
+   postcard where there's room, otherwise side by side under it. */
+.contact-stage {
+  position: relative;
+}
+.contact-scenes {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+.scene-art {
+  display: block;
+  width: min(50%, 18rem);
+  height: auto;
+}
+@media (min-width: 72rem) {
+  .contact-scenes {
+    display: contents;
+  }
+  .scene-art {
+    position: absolute;
+    bottom: 0;
+    width: min(22rem, (100% - 40rem) / 2 - 1.5rem);
+  }
+  .scene-fishing {
+    left: 0;
+  }
+  .scene-meeting {
+    right: 0;
+  }
+}
+/* Home: popping up in the bottom right corner of the first screen. */
+.peek {
+  position: absolute;
+  right: 0.5rem;
+  top: 100vh;
+  translate: 0 -100%;
+  width: clamp(4rem, 11vw, 9rem);
+  height: auto;
+}

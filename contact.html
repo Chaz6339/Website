@@ -22,30 +22,37 @@
     </noscript>
     <main>
       <h1 data-testid="contact-title">Contact</h1>
-      <!-- The whole card is the LinkedIn link (it stretches over the card; see style.css). -->
-      <div class="postcard" data-testid="postcard">
-        <div class="postcard-note">
-          <p class="postcard-hello">Say hi!</p>
-          <p>Reach me on</p>
-          <a
-            class="postcard-link"
-            href="https://www.linkedin.com/in/charlie-zukauskas/"
-            target="_blank"
-            rel="noopener noreferrer"
-            ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="4" fill="#0a66c2" /><path fill="#fff" d="M5 9.5h3V19H5zM6.5 5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM10 9.5h2.9v1.3c.4-.8 1.4-1.6 2.9-1.6 3 0 3.6 2 3.6 4.6V19h-3v-4.6c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4V19H10z" /></svg>LinkedIn</a
-          >
+      <div class="contact-stage">
+        <!-- The whole card is the LinkedIn link (it stretches over the card; see style.css). -->
+        <div class="postcard" data-testid="postcard">
+          <div class="postcard-note">
+            <p class="postcard-hello">Say hi!</p>
+            <p>Reach me on</p>
+            <a
+              class="postcard-link"
+              href="https://www.linkedin.com/in/charlie-zukauskas/"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="4" fill="#0a66c2" /><path fill="#fff" d="M5 9.5h3V19H5zM6.5 5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM10 9.5h2.9v1.3c.4-.8 1.4-1.6 2.9-1.6 3 0 3.6 2 3.6 4.6V19h-3v-4.6c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4V19H10z" /></svg>LinkedIn</a
+            >
+          </div>
+          <div class="postcard-address">
+            <!-- Placeholder stamp: a photo goes here. -->
+            <div class="postcard-stamp" data-testid="postcard-stamp" aria-hidden="true"><span>C</span></div>
+            <svg class="postmark" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <path pathLength="1" d="M40 10C58 8 72 22 71 40C70 58 57 71 40 70C22 70 9 57 10 40C10 23 23 10 43 11" />
+              <path pathLength="1" d="M66 26C76 21 82 31 92 26S108 31 116 26" />
+              <path pathLength="1" d="M70 40C78 35 86 45 94 40S108 45 116 40" />
+              <path pathLength="1" d="M66 54C76 49 82 59 92 54S108 59 116 54" />
+            </svg>
+            <p>To: Chaz</p>
+            <p>From: you</p>
+          </div>
         </div>
-        <div class="postcard-address">
-          <!-- Placeholder stamp: a photo goes here. -->
-          <div class="postcard-stamp" data-testid="postcard-stamp" aria-hidden="true"><span>C</span></div>
-          <svg class="postmark" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
-            <path pathLength="1" d="M40 10C58 8 72 22 71 40C70 58 57 71 40 70C22 70 9 57 10 40C10 23 23 10 43 11" />
-            <path pathLength="1" d="M66 26C76 21 82 31 92 26S108 31 116 26" />
-            <path pathLength="1" d="M70 40C78 35 86 45 94 40S108 45 116 40" />
-            <path pathLength="1" d="M66 54C76 49 82 59 92 54S108 59 116 54" />
-          </svg>
-          <p>To: Chaz</p>
-          <p>From: you</p>
+        <!-- What I care about: time outdoors, and meeting people (drawn by tools/make-figure.py). -->
+        <div class="contact-scenes">
+          <img class="scene-art scene-fishing" data-scene="fishing" src="figure-art/fishing.svg" alt="Stick figure of me fly fishing" width="500" height="400" />
+          <img class="scene-art scene-meeting" data-scene="meeting" src="figure-art/meeting.svg" alt="Stick figure of me shaking hands with someone new" width="500" height="480" />
         </div>
       </div>
     </main>
