@@ -29,7 +29,8 @@ body {
 }
 .timeline {
   list-style: none;
-  margin: 0;
+  max-width: 46rem;
+  margin: 0 auto;
   padding: 0;
 }
 .timeline-item {
@@ -38,6 +39,66 @@ body {
   align-items: center;
   gap: 1.5rem;
   margin-bottom: var(--gap);
+  position: relative;
+}
+.timeline-item h2 {
+  margin: 0;
+  font-weight: 300; /* the only weight vendored */
+}
+.timeline-item article p {
+  margin: 0.2rem 0 0;
+}
+/* Dates in the site's typewriter face (brand, typed role). */
+.timeline-item article > p {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+/* Career page title, centred over the timeline with a hand-drawn underline. */
+h1[data-testid='career-title'] {
+  max-width: 46rem;
+  margin: 2rem auto 0;
+  font-size: 3rem;
+  font-weight: 300;
+}
+h1[data-testid='career-title']::after {
+  content: '';
+  display: block;
+  width: 9rem;
+  height: 0.75rem;
+  background: var(--coral);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 12'%3E%3Cpath d='M3 8C24 2 38 11 60 6S100 3 114 7s20-1 27-3' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 12'%3E%3Cpath d='M3 8C24 2 38 11 60 6S100 3 114 7s20-1 27-3' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / contain no-repeat;
+}
+
+/* Background doodles: ink sketches of each job's world, in the margin across from
+   the job. Only where there is room beside the text. */
+.job-doodle {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  /* Hangs out into the page margin, as far as the screen allows. */
+  --out: clamp(0rem, (100vw - 46rem) / 2 - 1.5rem, 12rem);
+  right: calc(-1 * var(--out));
+  width: 15rem;
+  translate: 0 -50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.job-doodle .accent {
+  stroke: var(--coral);
+}
+@media (min-width: 60rem) {
+  .job-doodle {
+    display: block;
+  }
 }
 .job-mark {
   position: relative;
@@ -103,8 +164,8 @@ html[data-theme='dark'] .career-figure {
   position: relative;
 }
 .timeline-scroll.is-scroll-drawn {
-  --step: calc(var(--fig) + 7rem); /* from one logo's top to the next: close, figure fits between */
-  max-width: 52rem;
+  --step: calc(var(--fig) + 2.5rem); /* from one logo's top to the next: close, figure fits between */
+  max-width: 46rem;
   margin-inline: auto;
   padding-top: calc(var(--fig) + 10vh); /* room for the figure; its walk-in scrolls through this */
   padding-bottom: 37vh; /* fallback: career.js sets the exact value so the page ends on the last logo */
@@ -112,6 +173,23 @@ html[data-theme='dark'] .career-figure {
 .timeline-scroll.is-scroll-drawn .timeline-item.is-right {
   flex-direction: row-reverse;
   text-align: right;
+}
+/* A right-hand job's doodle goes in the other margin. */
+.timeline-scroll.is-scroll-drawn .is-right .job-doodle {
+  right: auto;
+  left: calc(-1 * var(--out));
+}
+.timeline-scroll.is-scroll-drawn .timeline-item:not(.is-reached) .job-doodle {
+  opacity: 0;
+}
+/* They draw themselves when the figure reaches the job (strokes are pathLength 1). */
+.timeline-scroll.is-scroll-drawn .job-doodle path {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.2s ease;
+}
+.timeline-scroll.is-scroll-drawn .is-reached .job-doodle path {
+  stroke-dashoffset: 0;
 }
 .timeline-scroll.is-scroll-drawn .job-figure {
   display: none;

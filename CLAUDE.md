@@ -40,7 +40,7 @@ global `~/.claude/CLAUDE.md`.
   stretch between logos): show-job-i starts when logo i has scrolled to an `anchor` y, so the figure always stands
   on logos in view; falls are mirrored when hopping left. `layoutStory` also sets the `.timeline-scroll` bottom padding so
   the page ends just after the last logo reaches the anchor (figure never rides off under the header). No drawn line between companies;
-  each job fades in as the figure starts landing. Figure is black line art, inverted in dark mode.
+  each job is pencilled in faintly (`PENCIL` opacity) and inks in (`.is-reached`) as the figure starts landing. Each `li` also has an inline hand-drawn background doodle (`svg[data-job-doodle]`, every `<path>` needs `pathLength="1"` so it can draw itself on reveal; `.accent` = coral), shown from 60rem up in the margin across from the job; static and already drawn without JS. Figure is black line art, inverted in dark mode.
   Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
   move/delete). Logo sources and names are listed in the tool (`bucknell.png`/`aid.png` are unused leftovers).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's

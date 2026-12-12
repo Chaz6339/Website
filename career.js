@@ -4,7 +4,8 @@
 // when it goes left. A later role at the same company (`li[data-continues]`) sits
 // directly under the earlier one, and the figure slides down the line between them
 // instead of hopping. The figure is a frame sequence scrubbed by scroll (never played),
-// and each job fades in as the figure reaches it. The story is laid out in scroll
+// and each job, pencilled in faintly until then, inks in as the figure reaches it
+// (its background doodle draws itself; see style.css). The story is laid out in scroll
 // pixels, anchored to the logos: show-job-i starts when logo i has scrolled up to a fixed
 // spot on screen, so the figure is always standing on (or hopping between) logos that
 // are in view.
@@ -17,6 +18,8 @@
   var FRAME_DIR = 'career-frames/';
   // The figure's feet sit this far down its frame (matches --fig in style.css).
   var FEET = 0.97;
+  // Opacity of a job the figure hasn't reached yet: a faint preview.
+  var PENCIL = 0.2;
   // How far the walk/hop goes per frame, in figure heights.
   var WALK_STRIDE = 0.1;
   var FALL_STRIDE = 0.35;
@@ -252,12 +255,13 @@
       var show = y >= revealAt[i] - 1e-6;
       if (show === revealed[i]) return;
       revealed[i] = show;
-      gsap.to(li, { opacity: show ? 1 : 0, duration: 0.4, overwrite: true });
+      li.classList.toggle('is-reached', show);
+      gsap.to(li, { opacity: show ? 1 : PENCIL, duration: 0.4, overwrite: true });
     });
   }
 
   wrap.classList.add('is-scroll-drawn');
-  gsap.set(items, { opacity: 0 });
+  gsap.set(items, { opacity: PENCIL });
   layout();
 
   // The whole page's scroll range drives the story: it ends on the current job at

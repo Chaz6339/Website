@@ -337,8 +337,11 @@ test('stick figure walks in, then hops between companies and slides between role
     });
   // Hopping: the figure travels from one logo's centre to the next, between them,
   // mirrored when it goes leftwards.
+  // Samples exactly on a logo (take-off or touch-down) are left out: there the hop it
+  // belongs to can't be told from position alone.
   states
     .filter((s) => s.pose === 'fall')
+    .filter((s) => !s.logos.some((l) => Math.abs(l.top - s.feet) <= 2 && Math.abs(l.cx - s.cx) <= 4))
     .forEach((s) => {
       const xs = s.logos.map((l) => l.cx);
       // The logo it left: the last one whose top is at or above its feet.
@@ -414,5 +417,99 @@ test.describe('on a phone', () => {
     expect(end.pose).toBe('show');
     expect(Math.abs(end.feet - end.logos.at(-1).top)).toBeLessThan(6);
     expectZigzagStaircase(end.logos, 60);
+  });
+});
+
+// --- Background doodles, pencil preview, tighter staircase ------------------
+
+const doodle = (li) => li.locator('svg[data-job-doodle]');
+
+/** Whether each job's doodle has been inked (its first stroke fully drawn). */
+async function inked(page) {
+  return jobs(page).evaluateAll((items) =>
+    items.map((li) => parseFloat(getComputedStyle(li.querySelector('[data-job-doodle] path')).strokeDashoffset) < 0.01)
+  );
+}
+
+/** Doodles that sit on top of their own job's text or logo, or leave the page sideways. */
+async function misplacedDoodles(page) {
+  return jobs(page).evaluateAll((items) =>
+    items.flatMap((li, i) => {
+      const d = li.querySelector('[data-job-doodle]').getBoundingClientRect();
+      const hits = ['h2', 'article p', '[data-job-logo]'].some((sel) =>
+        [...li.querySelectorAll(sel)].some((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el); // the text itself, not the full-width block
+          const b = el.matches('img') ? el.getBoundingClientRect() : range.getBoundingClientRect();
+          return d.left < b.right && b.left < d.right && d.top < b.bottom && b.top < d.bottom;
+        })
+      );
+      return hits || d.left < 0 || d.right > document.documentElement.clientWidth ? [i] : [];
+    })
+  );
+}
+
+test('every job has its own decorative doodle, clear of its text', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/career.html');
+  const drawings = [];
+  for (let i = 0; i < JOBS.length; i++) {
+    const art = doodle(jobs(page).nth(i));
+    await expect(art).toHaveCount(1);
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('aria-hidden', 'true');
+    drawings.push(await art.innerHTML());
+  }
+  expect(new Set(drawings).size).toBe(JOBS.length);
+  for (const width of [1440, 1100, 960]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => misplacedDoodles(page), `at ${width}px`).toEqual([]);
+  }
+});
+
+test('doodles are left out on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/career.html');
+  await expect(doodle(jobs(page).first())).toBeHidden();
+});
+
+test('upcoming jobs are pencilled in faintly, and ink in as the figure reaches them', async ({ page }) => {
+  await page.goto('/career.html');
+  await expect.poll(() => inked(page)).toEqual(JOBS.map((_, i) => i === 0));
+  await expect
+    .poll(async () => (await jobOpacities(page)).slice(1).every((o) => o > 0.05 && o < 0.3))
+    .toBe(true);
+  // An undrawn doodle shows nothing at all (round line caps would leave stray dots).
+  await expect(doodle(jobs(page).last())).toHaveCSS('opacity', '0');
+  await scrollToFraction(page, 1);
+  await expect.poll(() => inked(page)).toEqual(JOBS.map(() => true));
+});
+
+test('the static list is centred under the title', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/career.html');
+  const title = await page.getByTestId('career-title').boundingBox();
+  const list = await timeline(page).boundingBox();
+  expect(Math.abs(title.x - list.x)).toBeLessThan(2);
+  expect(await misplacedDoodles(page)).toEqual([]);
+});
+
+test('the next job down is close enough to share the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/career.html');
+  const { logos } = await figureState(page);
+  for (let i = 1; i < logos.length; i++) {
+    expect(logos[i].top - logos[i - 1].top, `step to logo ${i}`).toBeLessThan(250);
+  }
+});
+
+test.describe('with JavaScript disabled, on a wide screen', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 1440, height: 850 } });
+
+  test('the doodles are already inked', async ({ page }) => {
+    await page.goto('/career.html');
+    await expect(doodle(jobs(page).last())).toBeVisible();
+    expect(await inked(page)).toEqual(JOBS.map(() => true));
   });
 });
