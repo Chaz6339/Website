@@ -27,3 +27,35 @@ test('contact page offers a labeled LinkedIn link', async ({ page, baseURL }) =>
 
   expect(errors).toEqual([]);
 });
+
+test('the contact link sits on a postcard, and the whole card is clickable', async ({ page }) => {
+  await page.goto('/contact.html');
+  const card = page.getByTestId('postcard');
+  await expect(card.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+  await expect(card.getByTestId('postcard-stamp')).toBeVisible();
+  await expect(card.locator('a svg')).toHaveAttribute('aria-hidden', 'true');
+  // Wait out the drop-in, then probe near each corner.
+  await card.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const hits = await card.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return [[0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]].map(
+      ([x, y]) => !!document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)?.closest('a[href*="linkedin.com"]')
+    );
+  });
+  expect(hits).toEqual([true, true, true, true]);
+});
+
+test('the postcard fits a phone without sideways scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/contact.html');
+  const box = await page.getByTestId('postcard').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
+test('the postcard holds still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/contact.html');
+  const running = await page.getByTestId('postcard').evaluate((el) => el.getAnimations({ subtree: true }).length);
+  expect(running).toBe(0);
+});

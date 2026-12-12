@@ -55,14 +55,16 @@ body {
   font-size: 0.9rem;
 }
 
-/* Career page title, centred over the timeline with a hand-drawn underline. */
-h1[data-testid='career-title'] {
+/* Career and Contact titles, centred over their content with a hand-drawn underline. */
+h1[data-testid='career-title'],
+h1[data-testid='contact-title'] {
   max-width: 46rem;
   margin: 2rem auto 0;
   font-size: 3rem;
   font-weight: 300;
 }
-h1[data-testid='career-title']::after {
+h1[data-testid='career-title']::after,
+h1[data-testid='contact-title']::after {
   content: '';
   display: block;
   width: 9rem;
@@ -677,4 +679,144 @@ html[data-theme='dark'] .is-immersive ~ footer {
 }
 html[data-theme='dark'] body.page-about > header {
   background: rgba(26, 31, 51, 0.92);
+}
+
+/* Contact postcard: airmail edge, slightly askew, straightens when pointed at.
+   The link's ::after covers the card, so clicking anywhere follows it. */
+.postcard {
+  --paper: #fffdf8;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 40rem;
+  min-height: 22rem;
+  margin: 2.5rem auto;
+  border: 0.75rem solid transparent;
+  border-radius: 0.5rem;
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    repeating-linear-gradient(-45deg, var(--coral) 0 0.9rem, var(--paper) 0 1.8rem, var(--blue) 0 2.7rem, var(--paper) 0 3.6rem) border-box;
+  box-shadow: 0 0.75rem 2rem rgba(26, 31, 51, 0.16);
+  rotate: -1.5deg;
+  transition: rotate 0.3s ease, translate 0.3s ease;
+  animation: postcard-in 0.7s ease-out both;
+}
+.postcard:hover,
+.postcard:focus-within {
+  rotate: 0deg;
+  translate: 0 -0.35rem;
+}
+.postcard-note,
+.postcard-address {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+.postcard-note {
+  justify-content: center;
+  align-items: flex-start;
+  border-right: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.postcard p {
+  margin: 0 0 0.75rem;
+}
+.postcard-hello {
+  font-size: 2.5rem;
+}
+.postcard-link,
+html[data-theme='dark'] main a.postcard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--blue);
+  font-size: 1.5rem;
+}
+.postcard-link svg {
+  width: 2rem;
+  height: 2rem;
+}
+.postcard-link::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem; /* over the airmail edge too */
+  z-index: 1;
+}
+.postcard-link:focus-visible {
+  outline: none;
+}
+.postcard:has(.postcard-link:focus-visible) {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+}
+.postcard-address {
+  justify-content: flex-end;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+}
+.postcard-address p {
+  padding-bottom: 0.25rem;
+  border-bottom: 1.5px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+/* Stamp: perforated edge around a framed picture. */
+.postcard-stamp {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  box-sizing: border-box;
+  width: 5.5rem;
+  height: 6.75rem;
+  padding: 0.5rem;
+  background: radial-gradient(circle, transparent 0.2rem, #fff 0.22rem) -0.35rem -0.35rem / 0.7rem 0.7rem;
+  filter: drop-shadow(0 1px 3px rgba(26, 31, 51, 0.3));
+}
+.postcard-stamp span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: linear-gradient(150deg, var(--blue), var(--violet));
+  color: #fff;
+  font-size: 2.5rem;
+}
+.postmark {
+  position: absolute;
+  top: 3.5rem;
+  right: 3.75rem;
+  width: 8rem;
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.postmark path {
+  stroke-dasharray: 1 1;
+  animation: ink 1s 0.6s ease both;
+}
+@keyframes ink {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes postcard-in {
+  from { opacity: 0; transform: translateY(2rem) rotate(-4deg); }
+}
+html[data-theme='dark'] .postcard {
+  --paper: #252b45;
+}
+@media (max-width: 36rem) {
+  .postcard {
+    grid-template-columns: 1fr;
+  }
+  .postcard-note {
+    justify-content: flex-end;
+    padding-top: 9rem; /* clear of the stamp, which stays in the corner */
+    border-right: 0;
+    border-bottom: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postcard,
+  .postmark path {
+    animation: none;
+    transition: none;
+  }
 }
