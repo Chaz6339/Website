@@ -217,7 +217,7 @@ h1[data-testid='contact-title']::after {
   --header-h: 3.5rem;
 }
 
-/* Header: fixed, frosted glass with a gradient hairline underneath. chrome.js
+/* Header: fixed, frosted glass with a solid hairline underneath. chrome.js
    hides it while scrolling down (.is-hidden). Selectors say `body >` because
    pages use <header> inside their own content too. */
 body.has-chrome {
@@ -243,7 +243,7 @@ body > header::after {
   position: absolute;
   inset: auto 0 0 0;
   height: 1px;
-  background: linear-gradient(90deg, var(--blue), var(--violet), var(--coral));
+  background: var(--blue);
 }
 body > header.is-hidden {
   transform: translateY(-100%);
@@ -377,13 +377,6 @@ h1[data-testid='name'] {
   font-size: clamp(2.25rem, 9vw, 6rem);
   line-height: 1.1;
 }
-.name-grad {
-  background: linear-gradient(100deg, var(--blue), var(--violet), var(--blue)) 0 0 / 200% 100%;
-  animation: shimmer 8s ease-in-out infinite alternate;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 .wave {
   display: inline-block;
   transform-origin: 70% 70%;
@@ -475,12 +468,8 @@ footer {
   from { opacity: 0; filter: blur(8px); }
   to { opacity: 1; filter: blur(0); }
 }
-@keyframes shimmer {
-  to { background-position: 100% 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hero > *,
-  .name-grad {
+  .hero > * {
     animation: none;
   }
 }

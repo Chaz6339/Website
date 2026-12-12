@@ -76,10 +76,7 @@ for (const path of PATHS) {
         getComputedStyle(el).color,
         getComputedStyle(document.documentElement).backgroundColor,
       ]);
-      // The gradient-clipped name is transparent; check a plain paragraph there.
-      const text = fg.includes('0, 0, 0, 0') ? page.locator('main p').first() : target;
-      const color = await text.evaluate((el) => getComputedStyle(el).color);
-      expect(contrast(rgb(color), rgb(bg))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rgb(fg), rgb(bg))).toBeGreaterThanOrEqual(4.5);
     });
 
     test('is operable from the keyboard', async ({ page }) => {
@@ -253,9 +250,32 @@ test.describe('home page entrance', () => {
         expect(await el.evaluate((e) => getComputedStyle(e).animationName), sel).toBe('none');
         await expect(el).toHaveCSS('opacity', '1');
       }
-      expect(
-        await page.locator('.name-grad').evaluate((el) => getComputedStyle(el).animationName)
-      ).toBe('none');
     });
   });
 });
+
+// Solid colour, no gradients: the designer finds them machine-made.
+for (const theme of ['light', 'dark']) {
+  test(`header rule and name are solid blue in ${theme} mode`, async ({ page }) => {
+    const look = () =>
+      page.evaluate(() => {
+        const rule = document.querySelector('body > header');
+        const name = document.querySelector('h1[data-testid="name"]');
+        if (rule) {
+          const s = getComputedStyle(rule, '::after');
+          return { colour: s.backgroundColor, image: s.backgroundImage };
+        }
+        const parts = [name, ...name.querySelectorAll('span:not([aria-hidden])')].map((el) => getComputedStyle(el));
+        return {
+          colour: [...new Set(parts.map((s) => s.color))].join(' '),
+          image: [...new Set(parts.map((s) => s.backgroundImage))].join(' '),
+        };
+      });
+    const blue = theme === 'dark' ? 'rgb(157, 178, 238)' : 'rgb(74, 98, 163)';
+    for (const path of ['/about.html', '/index.html']) {
+      await page.goto(path);
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      expect(await look(), path).toEqual({ colour: blue, image: 'none' });
+    }
+  });
+}

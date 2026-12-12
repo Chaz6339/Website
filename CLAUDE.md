@@ -80,8 +80,9 @@ global `~/.claude/CLAUDE.md`.
   alone also gets the `.flashlight` overlay (added by `theme.js` when `.hero` exists;
   fixed on the viewport centre, ignores the pointer, `pointer-events:none`, z 999; footer
   is z 1000 so the switch is never dimmed). No JS = light site, no switch.
-- Home hero fades in piece by piece (opacity/blur only, so layout never shifts) and the
-  name gradient slowly shimmers; both off under reduced motion.
+- Home hero fades in piece by piece (opacity/blur only, so layout never shifts); off under
+  reduced motion. The name and header rule are solid `--blue`: the user dislikes gradients
+  as looking machine-made.
 - The site font is Outfit Light (300), vendored as a woff2 under `vendor/outfit/` (OFL).
   The typed role stays Courier New on purpose (typewriter look).
 - Third-party JS and fonts are vendored, pinned and unmodified under `vendor/<lib>/` with a
