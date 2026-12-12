@@ -34,14 +34,14 @@ global `~/.claude/CLAUDE.md`.
   static standing figure `img[data-job-figure]`) beside its text. Jobs run oldest to newest by start date. A later role at the same company is its own `li[data-continues]` (no figure): a line joins it to the role above, and the enhanced figure slides down it (`slide` stage, reuses `fall-01`). `career.js` (deferred, after
   `vendor/gsap/gsap.min.js` + `ScrollTrigger.min.js`) runs only when JS is on and
   `prefers-reduced-motion` is not `reduce`; otherwise the static list shows unchanged. Enhanced: one stick
-  figure (`[data-testid=career-figure]`, `data-pose`) is a frame sequence from `career-frames/`
+  figure (`[data-testid=career-figure]`, `data-pose`) is an SVG frame sequence from `career-frames/`, an original character drawn by `tools/make-figure.py` (edit the rig and rerun; never hand-edit frames): bean head, blonde wave quiff, black noodle limbs and sneakers, white halo so it needs no dark-mode filter.
   scrubbed by the whole page's scroll: walk in from the right, arrive, show, then fall/land/show per
   later job. Enhanced layout is a zigzag staircase: each logo `--step` (style.css) lower than the last, companies alternating sides (`.is-right`, set by `career.js`; text on the inner side), a continued role directly below. The story is laid out in scroll pixels by `layoutStory` (`WEIGHTS` split each
   stretch between logos): show-job-i starts when logo i has scrolled to an `anchor` y, so the figure always stands
   on logos in view; falls are mirrored when hopping left. `squeeze` compresses the later hops into the
   page's own scroll so the footer sits close under the last job (bottom padding only if hops would drop below `MIN_PACE`). No drawn line between companies;
-  each job is pencilled in faintly (`PENCIL` opacity) and inks in (`.is-reached`) as the figure starts landing. Each `li` also has an inline hand-drawn background doodle (`svg[data-job-doodle]`, every `<path>` needs `pathLength="1"` so it can draw itself on reveal; `.accent` = coral), shown from 60rem up in the margin across from the job; static and already drawn without JS. Figure is black line art, inverted in dark mode.
-  Assets are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
+  each job is pencilled in faintly (`PENCIL` opacity) and inks in (`.is-reached`) as the figure starts landing. Each `li` also has an inline hand-drawn background doodle (`svg[data-job-doodle]`, every `<path>` needs `pathLength="1"` so it can draw itself on reveal; `.accent` = coral), shown from 60rem up in the margin across from the job; static and already drawn without JS.
+  Logos are built by `tools/prep-career-assets.swift` from `../Career/Frames` (outside the repo; never
   move/delete). Logo sources and names are listed in the tool (`bucknell.png`/`aid.png` are unused leftovers).
 - About page: `about.js` (deferred, after the vendored GSAP + ScrollTrigger) turns the scene's
   `<video class="scene-video">` into a fixed `z-index:-1` background scrubbed by scroll, Apple

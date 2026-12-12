@@ -1,6 +1,5 @@
-// Dev-only (not deployed): builds the Career page art from the source frames in ../Career/Frames.
-// Frames (1024x1024, transparent) are cropped to one shared box so every frame keeps the same
-// anchor (image centre = figure centre, feet at ~97% of the height), then halved for 2x displays.
+// Dev-only (not deployed): builds the Career page logos from ../Career/Frames/logos.
+// (The stick figure is drawn by tools/make-figure.py.)
 // Logos become opaque 200px squares on white, so CSS can clip them all to the same round
 // badge in light and dark themes.
 // Build and run (macOS, no extra tools):
@@ -12,7 +11,6 @@ import UniformTypeIdentifiers
 
 let src = CommandLine.arguments[1], dst = CommandLine.arguments[2]
 let fm = FileManager.default
-try fm.createDirectory(atPath: "\(dst)/career-frames", withIntermediateDirectories: true)
 try fm.createDirectory(atPath: "\(dst)/career-logos", withIntermediateDirectories: true)
 
 func load(_ p: String) -> CGImage {
@@ -23,23 +21,14 @@ func save(_ img: CGImage, _ p: String) {
   CGImageDestinationAddImage(o, img, nil)
   precondition(CGImageDestinationFinalize(o), "write failed: \(p)")
 }
-/// Draws `img` (optionally cropped, in top-left pixel coords) into a w x h canvas, optionally on a solid colour.
-func render(_ img: CGImage, crop: CGRect? = nil, size: (Int, Int), fit: CGRect? = nil, fill: CGColor? = nil) -> CGImage {
+/// Draws `img` into a w x h canvas, optionally on a solid colour.
+func render(_ img: CGImage, size: (Int, Int), fit: CGRect? = nil, fill: CGColor? = nil) -> CGImage {
   let c = CGContext(data: nil, width: size.0, height: size.1, bitsPerComponent: 8, bytesPerRow: 0,
                     space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
   c.interpolationQuality = .high
   if let f = fill { c.setFillColor(f); c.fill(CGRect(x: 0, y: 0, width: size.0, height: size.1)) }
-  let part = crop.map { img.cropping(to: $0)! } ?? img
-  c.draw(part, in: fit ?? CGRect(x: 0, y: 0, width: size.0, height: size.1))
+  c.draw(img, in: fit ?? CGRect(x: 0, y: 0, width: size.0, height: size.1))
   return c.makeImage()!
-}
-
-// Shared crop box (x 200-824, y 130-900) covers every pose; output 312x385.
-let box = CGRect(x: 200, y: 130, width: 624, height: 770)
-for dir in ["Walk", "Walk->arrive", "Fall", "Fall->land", "land->show"] {
-  for f in try fm.contentsOfDirectory(atPath: "\(src)/\(dir)").filter({ $0.hasSuffix(".png") }).sorted() {
-    save(render(load("\(src)/\(dir)/\(f)"), crop: box, size: (312, 385)), "\(dst)/career-frames/\(f)")
-  }
 }
 
 // Logos, identified by sight. `scale` < 1 shrinks artwork that reaches its edges, so the round

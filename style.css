@@ -152,12 +152,6 @@ h1[data-testid='contact-title']::after {
   background: #fff;
   box-shadow: 0 0 0 2px currentColor;
 }
-/* The figure is black line art: white in dark mode. */
-html[data-theme='dark'] .job-figure,
-html[data-theme='dark'] .career-figure {
-  filter: invert(1);
-}
-
 /* Enhanced state (career.js adds .is-scroll-drawn when motion is allowed): one
    animated figure replaces the per-job poses. The jobs form a zigzag staircase:
    each logo `--step` lower than the last, odd ones on the right with their text

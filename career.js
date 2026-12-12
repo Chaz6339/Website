@@ -62,7 +62,7 @@
   gsap.registerPlugin(window.ScrollTrigger);
 
   function frameUrl(pose, n) {
-    return FRAME_DIR + pose + '-' + (n < 10 ? '0' : '') + n + '.png';
+    return FRAME_DIR + pose + '-' + (n < 10 ? '0' : '') + n + '.svg';
   }
 
   // Wrap the list so the decorative figure can sit beside it, not inside the <ol>.

@@ -394,11 +394,29 @@ test('logos form a zigzag staircase going down', async ({ page }) => {
   expectZigzagStaircase((await figureState(page)).logos, 150);
 });
 
-test('stick figure turns white in dark mode so it stays visible', async ({ page }) => {
+test('stick figure stays black in dark mode, outlined in white so it shows', async ({ page }) => {
   await page.goto('/career.html');
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-  const filter = await figure(page).evaluate((el) => getComputedStyle(el).filter);
-  expect(filter).toContain('invert');
+  await expect(figure(page)).toHaveCSS('filter', 'none');
+});
+
+test('every figure frame is our own drawing: black ink, blonde hair, white halo', async ({ request }) => {
+  const poses = { walk: 8, arrive: 4, show: 5, fall: 5, land: 5 };
+  const drawings = new Set();
+  for (const [pose, count] of Object.entries(poses)) {
+    for (let i = 0; i < count; i++) {
+      const n = String(i + (pose === 'show' ? 2 : 1)).padStart(2, '0');
+      const res = await request.get(`/career-frames/${pose}-${n}.svg`);
+      expect(res.ok(), `${pose}-${n}`).toBe(true);
+      const svg = await res.text();
+      expect(svg).toContain('class="halo"');
+      expect(svg).toContain('class="hair"');
+      expect(svg).toContain('#ffd54a');
+      drawings.add(svg);
+    }
+    expect((await request.get(`/career-frames/${pose}-01.png`)).status(), 'old art gone').toBe(404);
+  }
+  expect(drawings.size).toBeGreaterThan(20);
 });
 
 test.describe('on a phone', () => {
