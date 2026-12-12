@@ -260,9 +260,6 @@ body > header.is-hidden {
   color: var(--blue);
   text-decoration: none;
 }
-.brand span {
-  color: var(--coral);
-}
 
 /* Site nav: a horizontal row; a line grows under a link on hover or keyboard
    focus. */

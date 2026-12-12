@@ -97,7 +97,7 @@ test('the header brand links home from every page', async ({ page }) => {
   for (const { path } of HEADER_PAGES) {
     await page.goto(path);
     const brand = header(page).locator(':scope > a');
-    await expect(brand).toHaveText(/Chaz/);
+    await expect(brand).toHaveText(/^Chaz$/);
     await brand.click();
     await expect(page).toHaveURL(/\/(index\.html)?$/);
   }

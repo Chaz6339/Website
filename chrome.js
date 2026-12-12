@@ -46,7 +46,7 @@
     document.body.classList.add('has-chrome');
     document.body.insertAdjacentHTML(
       'afterbegin',
-      '<header><a class="brand" href="index.html">Chaz<span aria-hidden="true">.</span></a>' +
+      '<header><a class="brand" href="index.html">Chaz</a>' +
         '<nav aria-label="Site"><ul>' + links + '</ul></nav></header>'
     );
   }
