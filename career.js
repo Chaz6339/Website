@@ -20,6 +20,8 @@
   var FEET = 0.97;
   // Opacity of a job the figure hasn't reached yet: a faint preview.
   var PENCIL = 0.2;
+  // The shortest a hop's scroll may be squeezed to (see squeeze()).
+  var MIN_PACE = 0.4;
   // How far the walk/hop goes per frame, in figure heights.
   var WALK_STRIDE = 0.1;
   var FALL_STRIDE = 0.35;
@@ -134,6 +136,22 @@
     layoutStory();
   }
 
+  // The page ends just under the last job, which is usually less scroll than it takes to
+  // bring every logo up to the anchor. So the hops after the first logo are squeezed into
+  // the scroll there is (later logos are presented lower on screen). `slack` is the scroll
+  // left for the last "show". Room is only added below the list if that would squeeze the
+  // hops to under MIN_PACE of their natural length.
+  function squeeze(at, slack) {
+    var n = at.length;
+    var pad = parseFloat(window.getComputedStyle(wrap).paddingBottom) || 0;
+    var bare = document.documentElement.scrollHeight - window.innerHeight - pad;
+    var natural = at[n - 1] - at[0];
+    var end = Math.max(bare, at[0] + natural * MIN_PACE + slack);
+    var scale = Math.min(1, (end - slack - at[0]) / natural);
+    for (var i = 1; i < n; i++) at[i] = at[0] + (at[i] - at[0]) * scale;
+    wrap.style.paddingBottom = Math.max(0, end - bare) + 'px';
+  }
+
   // Slice the scroll range into the stages. Logo i is `anchor` px below the top of the
   // screen when its "show" starts: far enough down that the figure, at the top of its
   // hop arc, is still under the header.
@@ -148,6 +166,7 @@
     // Nothing to hop from before logo 0, so it can ride higher: more scroll for the walk-in,
     // which gets whatever comes before this.
     at[0] = Math.max(at[0] + maxD / 6, 2);
+    squeeze(at, maxD / 4);
     function slice(stages, from, to) {
       var sum = stages.reduce(function (w, s) {
         return w + WEIGHTS[s.pose];
@@ -170,13 +189,6 @@
         at[k]
       );
     }
-    // Size the room below the last logo so the page ends just after that logo reaches the
-    // anchor: the last "show" gets `slack` px of scroll, and the figure (riding up with the
-    // logo) stops short of the header. A fixed vh padding can't do this on every viewport.
-    var slack = headerH + maxD / 4;
-    var pad = parseFloat(window.getComputedStyle(wrap).paddingBottom) || 0;
-    var have = document.documentElement.scrollHeight - window.innerHeight;
-    wrap.style.paddingBottom = Math.max(0, pad + at[n - 1] + slack - have) + 'px';
     var last = plan[plan.length - 1];
     last.from = at[n - 1];
     last.to = Math.max(maxScroll(), last.from + 1);

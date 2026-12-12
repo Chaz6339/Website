@@ -7,7 +7,7 @@ const jobs = (page) => timeline(page).locator(':scope > li');
 
 // Oldest to newest by start date. `continues` = a later role at the same company.
 const JOBS = [
-  { company: 'Yendis Entertainment LLC - Crunker.io', title: 'Game Designer', from: '2020-04', to: '2024-04', logo: 'yendis' },
+  { company: 'Yendis Entertainment LLC - Krunker.io', title: 'Game Designer', from: '2020-04', to: '2024-04', logo: 'yendis' },
   { company: 'YMCA', title: 'Fitness Concierge', from: '2023-06', logo: 'ymca' },
   { company: 'LAN and PC Services', title: 'IT Intern', from: '2025-05', to: '2026-01', logo: 'lps' },
   { company: 'Open Discourse Coalition', title: 'Student Fellow', from: '2025-10', logo: 'odc' },
@@ -513,3 +513,16 @@ test.describe('with JavaScript disabled, on a wide screen', () => {
     expect(await inked(page)).toEqual(JOBS.map(() => true));
   });
 });
+
+// Scrolled all the way down, the footer follows the last job closely.
+for (const [width, height] of [[1440, 850], [1440, 700], [390, 844]]) {
+  test(`no big gap above the footer at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/career.html');
+    await scrollToFraction(page, 1);
+    await expect.poll(() => revealedCount(page)).toBe(JOBS.length);
+    const last = await jobs(page).last().boundingBox();
+    const footer = await page.locator('footer').boundingBox();
+    expect(footer.y - (last.y + last.height)).toBeLessThan(160);
+  });
+}

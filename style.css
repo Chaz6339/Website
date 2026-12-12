@@ -168,7 +168,6 @@ html[data-theme='dark'] .career-figure {
   max-width: 46rem;
   margin-inline: auto;
   padding-top: calc(var(--fig) + 10vh); /* room for the figure; its walk-in scrolls through this */
-  padding-bottom: 37vh; /* fallback: career.js sets the exact value so the page ends on the last logo */
 }
 .timeline-scroll.is-scroll-drawn .timeline-item.is-right {
   flex-direction: row-reverse;
