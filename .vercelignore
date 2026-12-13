@@ -19,3 +19,6 @@ tools/
 security-reports/
 .env*
 .DS_Store
+
+# Owner notes: not part of the site.
+INCIDENT.md

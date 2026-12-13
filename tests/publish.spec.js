@@ -59,7 +59,7 @@ test('private and clutter files stay out of the public repo', () => {
 
 test('private files stay out of a command-line deploy', () => {
   const lines = fs.readFileSync(path.join(__dirname, '..', '.vercelignore'), 'utf8').split('\n');
-  for (const pattern of ['security-reports/', '.env*', '.DS_Store']) {
+  for (const pattern of ['security-reports/', '.env*', '.DS_Store', 'INCIDENT.md']) {
     expect(lines, pattern).toContain(pattern);
   }
 });
