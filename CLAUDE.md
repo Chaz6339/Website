@@ -8,7 +8,8 @@ global `~/.claude/CLAUDE.md`.
 - **Dev server must be running during every working session.** Start it at the beginning
   of a session (if not already up) so the user can watch the site live beside the
   conversation. Report the localhost URL as soon as it is up. Run it in the background.
-  - Command: `python3 -m http.server 3000` from the project root
+  - Command: `python3 -m http.server 3000 --bind 127.0.0.1` from the project root (localhost only:
+    the folder holds `.git` and private reports)
   - URL: http://localhost:3000
 - **The user is the designer.** Do not make visual design decisions (palette, typography,
   layout, motion) unprompted. Implement what the user specifies; ask when a design
@@ -18,7 +19,9 @@ global `~/.claude/CLAUDE.md`.
 
 ## Stack
 
-- Plain HTML/CSS/JS. No build step, no runtime dependencies. Vercel serves it zero-config.
+- Plain HTML/CSS/JS. No build step, no runtime dependencies. Vercel serves it with no build; `vercel.json` only
+  sets security headers. Scripts, fonts, images and media must come from this site (inline
+  `<script>` and `on*=` attributes are blocked). `tests/serve.py` sends the same headers.
 - Pages: `index.html` (Home), `about.html`, `career.html`, `contact.html`. Link between them with
   relative `*.html` hrefs so links work under the local `http.server` and on Vercel.
   Each page's own content lives in its `<main>`.
@@ -111,5 +114,5 @@ global `~/.claude/CLAUDE.md`.
     loudly ("already used") rather than testing another checkout's files. Stop the
     other server or set `PW_PORT`.
   - `forbidOnly` is always on: a stray `test.only` fails the run, with or without `CI`.
-- First-time setup: `npm install && npx playwright install chromium webkit firefox`.
+- First-time setup: `npm ci && npx playwright install chromium webkit firefox`.
 - No linter or type-checker yet.

@@ -56,3 +56,46 @@ test('private and clutter files stay out of the public repo', () => {
   const tracked = execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8' }).split('\n');
   expect(tracked.filter((f) => /(^|\/)(\.DS_Store|\.env|security-reports\/)/.test(f))).toEqual([]);
 });
+
+test('private files stay out of a command-line deploy', () => {
+  const lines = fs.readFileSync(path.join(__dirname, '..', '.vercelignore'), 'utf8').split('\n');
+  for (const pattern of ['security-reports/', '.env*', '.DS_Store']) {
+    expect(lines, pattern).toContain(pattern);
+  }
+});
+
+// tests/serve.py sends the headers from vercel.json, so these run under the real policy.
+test('every response carries the security headers', async ({ request }) => {
+  for (const url of [...Object.keys(TITLES), '/theme.js', '/figure-art/peek.svg']) {
+    const headers = (await request.get(url)).headers();
+    expect(headers['x-content-type-options'], url).toBe('nosniff');
+    expect(headers['x-frame-options'], url).toBe('DENY');
+    expect(headers['referrer-policy'], url).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy'], url).toBe('camera=(), microphone=(), geolocation=()');
+    expect(headers['strict-transport-security'], url).toMatch(/max-age=\d{8,}/);
+    const csp = headers['content-security-policy'];
+    expect(csp, url).toContain("default-src 'self'");
+    expect(csp, url).toContain("script-src 'self';");
+    expect(csp, url).toContain("frame-ancestors 'none'");
+  }
+});
+
+for (const url of Object.keys(TITLES)) {
+  test(`${url}: the content policy blocks nothing on the page`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('theme', 'dark');
+      const blocked = /** @type {string[]} */ ([]);
+      Object.assign(window, { blocked });
+      document.addEventListener('securitypolicyviolation', (e) => {
+        blocked.push(`${e.violatedDirective} ${e.blockedURI}`);
+      });
+    });
+    const response = await page.goto(url);
+    expect(response?.headers()['content-security-policy']).toBeTruthy();
+    for (let i = 0; i < 8; i++) {
+      await page.mouse.wheel(0, 900);
+      await page.waitForTimeout(100);
+    }
+    expect(await page.evaluate(() => /** @type {any} */ (window).blocked)).toEqual([]);
+  });
+}

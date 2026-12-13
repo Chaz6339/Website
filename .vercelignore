@@ -14,3 +14,8 @@ CLAUDE.md
 .vercelignore
 .worktrees/
 tools/
+
+# Private or local files: a command-line deploy uploads the working folder.
+security-reports/
+.env*
+.DS_Store
