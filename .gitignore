@@ -3,3 +3,8 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Private or local files: the repo is public.
+security-reports/
+.env*
+.DS_Store
